@@ -1,5 +1,6 @@
-import type { Product } from "@/lib/products";
+import type { Product, ProductVariant } from "@/lib/products";
 import { getProductImageUrl } from "@/src/lib/appwrite";
+import { getProductVariants } from "@/lib/product-variants";
 
 export type ProductDocument = {
   id: string;
@@ -11,6 +12,9 @@ export type ProductDocument = {
   stock?: number;
   oldPrice?: number | null;
   stockQuantity?: number;
+  variants?: ProductVariant[] | null;
+  unit?: string;
+  sku?: string;
   powerVariants?: { power: string; price: number; oldPrice?: number | null; stockQuantity: number }[] | null;
   image_id: string[];
   imageUrl?: string | null;
@@ -51,7 +55,7 @@ type ProductList = {
 };
 
 export type CartProductDocument = Pick<ProductDocument, "id" | "title_ru" | "price"> &
-  Partial<Pick<ProductDocument, "title_ky" | "title_en" | "stock" | "stockQuantity" | "powerVariants" | "image_id" | "imageUrl">>;
+  Partial<Pick<ProductDocument, "title_ky" | "title_en" | "stock" | "stockQuantity" | "oldPrice" | "old_price" | "variants" | "powerVariants" | "unit" | "sku" | "image_id" | "imageUrl">>;
 
 type CartProductList = {
   total: number;
@@ -162,6 +166,7 @@ export function mapProduct(product: ProductDocument, language: string): Product 
     : isEn
       ? product.description_en || product.description || product.description_ru || product.title_en || product.title_ru
       : product.description_ru || product.description || product.title_ru;
+  const variants = getProductVariants(product);
 
   return {
     id: product.id,
@@ -172,6 +177,8 @@ export function mapProduct(product: ProductDocument, language: string): Product 
     price: Number(product.price),
     oldPrice: product.oldPrice ?? product.old_price ?? null,
     stockQuantity: product.stockQuantity ?? product.stock ?? 0,
+    variants,
+    unit: "шт",
     powerVariants: product.powerVariants ?? [],
     image: imageUrl,
     badgeKey: product.badgeKey ?? "inStock",

@@ -56,8 +56,8 @@ export function TrustBlocks() {
 
   return (
     <section className="bg-white py-16 md:py-24" id="consultation">
-      <div className="container-shell grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div>
+      <div className="container-shell grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <div className="min-w-0">
           <p className="text-sm font-black uppercase text-[#FF4F00]">{t("proof.eyebrow")}</p>
           <h2 className="mt-2 text-4xl font-black leading-tight md:text-5xl">
             {t("proof.title")}
@@ -100,7 +100,7 @@ export function TrustBlocks() {
           </div>
         </div>
 
-        <form className="sticky top-28 h-fit rounded-md border border-black/10 bg-[#1A1A1A] p-5 text-white shadow-2xl" onSubmit={handleSubmit}>
+        <form className="sticky top-28 h-fit min-w-0 rounded-md border border-black/10 bg-[#1A1A1A] p-5 text-white shadow-2xl" onSubmit={handleSubmit}>
           <div className="flex items-center gap-3">
             <div className="grid size-11 place-items-center rounded-md bg-[#FF4F00]">
               <PhoneCall size={21} aria-hidden />

@@ -34,6 +34,7 @@ enum TelegramDeliveryStatus {
 
 type OrderItem {
   productId         String?
+  variantId         String?
   inventoryDeducted Int?
   name              String
   variant           String?
@@ -65,6 +66,7 @@ model Product {
   stock          Int      @default(0)
   oldPrice       Float?
   stockQuantity  Int      @default(0)
+  variants       Json?
   powerVariants  Json?
   image_id       String[] @default([])
   imageUrl       String?

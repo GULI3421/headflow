@@ -29,6 +29,16 @@ type ProductImageFormItem = {
 };
 
 type PowerVariantForm = { power: string; price: string; oldPrice: string; stockQuantity: string };
+type ProductVariantForm = {
+  id: string;
+  sku: string;
+  label: string;
+  groupLabel: string;
+  price: string;
+  oldPrice: string;
+  unit: string;
+  stock: string;
+};
 type ProductPdfForm = { url: string; fileName: string; file: File | null };
 
 type ProductFormState = {
@@ -37,6 +47,7 @@ type ProductFormState = {
   old_price: string;
   stock: string;
   powerVariants: PowerVariantForm[];
+  variants: ProductVariantForm[];
   category: string;
   subcategory: string;
   description: string;
@@ -88,6 +99,7 @@ function createEmptyForm(): ProductFormState {
     old_price: "",
     stock: "0",
     powerVariants: [],
+    variants: [],
     category: "Котлы",
     subcategory: "",
     description: "",
@@ -162,6 +174,16 @@ function productToForm(product: ProductDocument): ProductFormState {
       oldPrice: variant.oldPrice == null ? "" : String(variant.oldPrice),
       stockQuantity: String(variant.stockQuantity),
     })) : normalizeStringArray(product.power_options).map((power) => ({ power, price: String(product.price), oldPrice: "", stockQuantity: String(product.stockQuantity ?? product.stock ?? 0) })),
+    variants: Array.isArray(product.variants) ? product.variants.map((variant) => ({
+      id: variant.id || variant.sku || crypto.randomUUID(),
+      sku: variant.sku ?? "",
+      label: variant.label,
+      groupLabel: variant.groupLabel,
+      price: String(variant.price),
+      oldPrice: variant.oldPrice == null ? "" : String(variant.oldPrice),
+      unit: variant.unit || "шт",
+      stock: variant.stock === undefined ? "" : String(variant.stock),
+    })) : [],
     category: product.category && catalogCategories.includes(product.category) ? product.category : "Котлы",
     subcategory:
       product.subcategory && subcategoryMap[product.category]?.includes(product.subcategory)
@@ -217,6 +239,10 @@ function getApiErrorMessage(error: unknown) {
     "Price must be a valid non-negative number.": "Цена должна быть целым неотрицательным числом.",
     "Old price must be a valid non-negative number.": "Старая цена должна быть неотрицательным числом.",
     "Stock must be a non-negative whole number.": "Остаток должен быть целым неотрицательным числом.",
+    "Variations must be an array.": "Список вариантов должен быть массивом.",
+    "Each variation must be an object.": "Каждый вариант должен быть объектом с заполненными полями.",
+    "Each variation needs an id or SKU, label, group, valid price, and optional non-negative stock.": "Для каждого варианта укажите артикул или ID, название, тип параметра, корректную цену и неотрицательный остаток.",
+    "Variation ids must be unique.": "ID вариантов должны быть уникальными.",
     "Unable to create product.": "Не удалось добавить товар в каталог.",
     "Unable to update product.": "Не удалось сохранить изменения товара.",
     "Unable to delete product.": "Не удалось удалить товар.",
@@ -642,6 +668,13 @@ export default function AdminPage() {
     }));
   }
 
+  function updateProductVariant(id: string, changes: Partial<ProductVariantForm>) {
+    setForm((value) => ({
+      ...value,
+      variants: value.variants.map((variant) => variant.id === id ? { ...variant, ...changes } : variant),
+    }));
+  }
+
   async function uploadPriceList(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -774,9 +807,27 @@ export default function AdminPage() {
         price: Number(formData.price),
         oldPrice: form.old_price && form.old_price.trim() !== "" ? Number(form.old_price) : null,
         old_price: form.old_price && form.old_price.trim() !== "" ? Number(form.old_price) : null,
-        stock: form.powerVariants.length ? form.powerVariants.reduce((total, variant) => total + Number(variant.stockQuantity), 0) : Number(formData.stock),
-        stockQuantity: form.powerVariants.length ? form.powerVariants.reduce((total, variant) => total + Number(variant.stockQuantity), 0) : Number(formData.stock),
+        stock: form.variants.length > 0 && form.variants.every((variant) => variant.stock.trim() !== "")
+          ? form.variants.reduce((total, variant) => total + Number(variant.stock), 0)
+          : form.powerVariants.length
+            ? form.powerVariants.reduce((total, variant) => total + Number(variant.stockQuantity), 0)
+            : Number(formData.stock),
+        stockQuantity: form.variants.length > 0 && form.variants.every((variant) => variant.stock.trim() !== "")
+          ? form.variants.reduce((total, variant) => total + Number(variant.stock), 0)
+          : form.powerVariants.length
+            ? form.powerVariants.reduce((total, variant) => total + Number(variant.stockQuantity), 0)
+            : Number(formData.stock),
         powerVariants: form.powerVariants.map((variant) => ({ power: variant.power, price: Number(variant.price), oldPrice: variant.oldPrice ? Number(variant.oldPrice) : null, stockQuantity: Number(variant.stockQuantity) })),
+        variants: form.variants.map((variant) => ({
+          id: variant.id,
+          ...(variant.sku.trim() ? { sku: variant.sku.trim() } : {}),
+          label: variant.label.trim(),
+          groupLabel: variant.groupLabel,
+          price: Number(variant.price),
+          oldPrice: variant.oldPrice.trim() ? Number(variant.oldPrice) : null,
+          unit: variant.unit,
+          ...(variant.stock.trim() ? { stock: Number(variant.stock) } : {}),
+        })),
         category: formData.category,
         subcategory: formData.subcategory,
         description: formData.description,
@@ -1345,6 +1396,135 @@ export default function AdminPage() {
                   {form.powerVariants.length > 0 && <div className="grid gap-2">{form.powerVariants.map((variant) => <div className="grid items-center gap-2 rounded-lg border border-black/10 p-3 dark:border-white/10 sm:grid-cols-2 lg:grid-cols-[0.7fr_1fr_1fr_1fr]" key={variant.power}><p className="font-bold">{variant.power}</p><label className="grid gap-1 text-xs font-semibold">Цена, сом<input className="h-10 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5" min={0} step="1" type="number" value={variant.price} onChange={(event) => setForm((value) => ({ ...value, powerVariants: value.powerVariants.map((item) => item.power === variant.power ? { ...item, price: event.target.value } : item) }))} /></label><label className="grid gap-1 text-xs font-semibold">Старая цена<input className="h-10 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5" min={0} step="1" placeholder="Необязательно" type="number" value={variant.oldPrice} onChange={(event) => setForm((value) => ({ ...value, powerVariants: value.powerVariants.map((item) => item.power === variant.power ? { ...item, oldPrice: event.target.value } : item) }))} /></label><label className="grid gap-1 text-xs font-semibold">Остаток, шт.<input className="h-10 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5" min={0} step="1" type="number" value={variant.stockQuantity} onChange={(event) => setForm((value) => ({ ...value, powerVariants: value.powerVariants.map((item) => item.power === variant.power ? { ...item, stockQuantity: event.target.value } : item) }))} /></label></div>)}</div>}
                 </section>
               )}
+              <section className="grid gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-black">Размеры и вариации</h3>
+                    <p className="mt-1 text-sm text-black/50 dark:text-white/50">Укажите цену, единицу продажи и, при необходимости, остаток для каждого варианта.</p>
+                  </div>
+                  <button
+                    className="inline-flex h-10 items-center gap-2 rounded-md border border-[#FF4F00]/40 px-3 text-sm font-bold text-[#FF4F00] transition hover:bg-[#FF4F00]/10"
+                    onClick={() => setForm((value) => ({
+                      ...value,
+                      variants: [...value.variants, {
+                        id: crypto.randomUUID(),
+                        sku: "",
+                        label: "",
+                        groupLabel: "Размер",
+                        price: value.price,
+                        oldPrice: "",
+                        unit: "шт",
+                        stock: "",
+                      }],
+                    }))}
+                    type="button"
+                  >
+                    <Plus size={16} aria-hidden />
+                    Добавить вариант
+                  </button>
+                </div>
+                {form.variants.map((variant) => (
+                  <div className="grid gap-3 rounded-lg border border-black/10 p-3 dark:border-white/10" key={variant.id}>
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Артикул
+                        <input
+                          className="h-10 min-w-0 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5"
+                          maxLength={120}
+                          onChange={(event) => updateProductVariant(variant.id, { sku: event.target.value })}
+                          value={variant.sku}
+                        />
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Размер / значение
+                        <input
+                          className="h-10 min-w-0 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5"
+                          maxLength={120}
+                          onChange={(event) => updateProductVariant(variant.id, { label: event.target.value })}
+                          placeholder="Например, д 20"
+                          required
+                          value={variant.label}
+                        />
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Тип параметра
+                        <select
+                          className="h-10 min-w-0 rounded border border-black/10 bg-white px-2 text-sm dark:border-white/10 dark:bg-[#151515]"
+                          onChange={(event) => updateProductVariant(variant.id, { groupLabel: event.target.value })}
+                          value={variant.groupLabel}
+                        >
+                          <option value="Размер">Размер</option>
+                          <option value="Диаметр">Диаметр</option>
+                          <option value="Объём">Объём</option>
+                          <option value="Мощность">Мощность</option>
+                        </select>
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Единица продажи
+                        <select
+                          className="h-10 min-w-0 rounded border border-black/10 bg-white px-2 text-sm dark:border-white/10 dark:bg-[#151515]"
+                          onChange={(event) => updateProductVariant(variant.id, { unit: event.target.value })}
+                          value={variant.unit}
+                        >
+                          <option value="шт">шт</option>
+                          <option value="м">м</option>
+                          <option value="комплект">комплект</option>
+                        </select>
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Цена, сом
+                        <input
+                          className="h-10 min-w-0 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5"
+                          min={0}
+                          onChange={(event) => updateProductVariant(variant.id, { price: event.target.value })}
+                          required
+                          step="1"
+                          type="number"
+                          value={variant.price}
+                        />
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Старая цена
+                        <input
+                          className="h-10 min-w-0 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5"
+                          min={0}
+                          onChange={(event) => updateProductVariant(variant.id, { oldPrice: event.target.value })}
+                          placeholder="Необязательно"
+                          step="1"
+                          type="number"
+                          value={variant.oldPrice}
+                        />
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                        Остаток
+                        <input
+                          className="h-10 min-w-0 rounded border border-black/10 bg-black/5 px-2 text-sm dark:border-white/10 dark:bg-white/5"
+                          min={0}
+                          onChange={(event) => updateProductVariant(variant.id, { stock: event.target.value })}
+                          placeholder="Не задан"
+                          step="1"
+                          type="number"
+                          value={variant.stock}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="break-all text-[11px] text-black/40 dark:text-white/40">ID варианта: {variant.id}</p>
+                      <button
+                        className="inline-flex h-8 items-center gap-1 rounded px-2 text-xs font-bold text-red-600 transition hover:bg-red-500/10 dark:text-red-400"
+                        onClick={() => setForm((value) => ({
+                          ...value,
+                          variants: value.variants.filter((item) => item.id !== variant.id),
+                        }))}
+                        type="button"
+                      >
+                        <Trash2 size={14} aria-hidden />
+                        Удалить
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </section>
               <section className="grid gap-3">
                 <div>
                   <h3 className="text-base font-black">Фотографии</h3>

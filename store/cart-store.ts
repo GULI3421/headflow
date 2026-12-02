@@ -1,21 +1,30 @@
 "use client";
 
 import { create } from "zustand";
-import type { Product } from "@/lib/products";
+import type { Product, ProductVariant } from "@/lib/products";
+import { getCartItemId, getDefaultProductVariant, getProductVariants, getVariantStock } from "@/lib/product-variants";
 
 const cartStorageKey = "cart";
 
-type CartItem = Pick<Product, "id" | "name" | "price"> & {
+type CartItem = {
+  id: string;
+  name: string;
+  price: number;
+  oldPrice?: number | null;
   quantity: number;
   productId: string;
+  variantId?: string;
+  variantLabel?: string;
   variantPower?: string;
+  sku?: string;
+  unit?: string;
   stockQuantity?: number;
 };
 
 type CartStore = {
   items: CartItem[];
   hasHydrated: boolean;
-  addItem: (product: Product) => void;
+  addItem: (product: Product, variant?: ProductVariant, quantity?: number) => void;
   updateQuantity: (productId: string, quantity: number, availableStock?: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
@@ -51,6 +60,9 @@ function readCartItems(): CartItem[] {
             const variantPower = typeof item.variantPower === "string" && item.variantPower.trim()
               ? item.variantPower
               : legacyVariant || undefined;
+            const variantId = typeof item.variantId === "string" && item.variantId.trim()
+              ? item.variantId.trim()
+              : variantPower;
             const stockQuantity =
               typeof item.stockQuantity === "number" && Number.isFinite(item.stockQuantity)
                 ? Math.max(0, Math.floor(item.stockQuantity))
@@ -65,7 +77,14 @@ function readCartItems(): CartItem[] {
               name: typeof item.name === "string" ? item.name : "",
               price: typeof item.price === "number" && Number.isFinite(item.price) && item.price >= 0 ? item.price : 0,
               productId,
+              ...(typeof item.oldPrice === "number" && Number.isFinite(item.oldPrice) ? { oldPrice: item.oldPrice } : {}),
+              variantId,
+              variantLabel: typeof item.variantLabel === "string" && item.variantLabel.trim()
+                ? item.variantLabel.trim()
+                : variantPower,
               variantPower,
+              ...(typeof item.sku === "string" ? { sku: item.sku } : {}),
+              ...(typeof item.unit === "string" ? { unit: item.unit } : {}),
               stockQuantity,
               quantity: safeQuantity,
             }];
@@ -84,7 +103,7 @@ function writeCartItems(items: CartItem[]) {
   try {
     window.localStorage.setItem(
       cartStorageKey,
-      JSON.stringify(items.map((item) => ({ id: item.id, name: item.name, price: item.price, productId: item.productId, variantPower: item.variantPower, stockQuantity: item.stockQuantity, quantity: item.quantity }))),
+      JSON.stringify(items),
     );
   } catch (error) {
     console.error("Unable to persist the cart to localStorage.", error);
@@ -98,40 +117,56 @@ export const useCartStore = create<CartStore>((set, get) => ({
     if (get().hasHydrated) return;
     set({ items: readCartItems(), hasHydrated: true });
   },
-  addItem: (product) =>
+  addItem: (product, requestedVariant, requestedQuantity = 1) =>
     set((state) => {
       const currentItems = state.hasHydrated ? state.items : readCartItems();
-      const variantPower = product.variantPower;
-      const productId = variantPower ? product.id.split("::")[0] : product.id;
-      const stockQuantity =
-        typeof product.stockQuantity === "number" && Number.isFinite(product.stockQuantity)
-          ? Math.max(0, Math.floor(product.stockQuantity))
-          : undefined;
+      const variants = getProductVariants(product);
+      const variant = requestedVariant ?? getDefaultProductVariant(variants);
+      const variantId = variant?.id;
+      const itemId = getCartItemId(product.id, variantId);
+      const stock = getVariantStock(variant, product.stockQuantity);
+      const stockQuantity = typeof stock === "number" && Number.isFinite(stock)
+        ? Math.max(0, Math.floor(stock))
+        : undefined;
+      const quantityToAdd = Number.isFinite(requestedQuantity)
+        ? Math.max(1, Math.floor(requestedQuantity))
+        : 1;
       if (stockQuantity === 0) return { items: currentItems, hasHydrated: true };
 
-      const existing = currentItems.find((item) => item.id === product.id);
+      const existing = currentItems.find((item) => item.id === itemId);
       const nextItems = existing
         ? currentItems.map((item) =>
-            item.id === product.id
+            item.id === itemId
               ? {
                   ...item,
                   name: product.name,
-                  price: product.price,
+                  price: variant?.price ?? product.price,
+                  oldPrice: variant ? variant.oldPrice : product.oldPrice,
+                  variantId,
+                  variantLabel: variant?.label,
+                  variantPower: variant?.groupLabel === "Мощность" ? variant.label : undefined,
+                  sku: variant?.sku,
+                  unit: variant?.unit ?? product.unit ?? "шт",
                   stockQuantity,
-                  quantity: Math.min(item.quantity + 1, stockQuantity ?? Number.POSITIVE_INFINITY),
+                  quantity: Math.min(item.quantity + quantityToAdd, stockQuantity ?? Number.POSITIVE_INFINITY),
                 }
               : item,
           )
         : [
             ...currentItems,
             {
-              id: product.id,
+              id: itemId,
               name: product.name,
-              price: product.price,
-              productId,
-              variantPower,
+              price: variant?.price ?? product.price,
+              oldPrice: variant ? variant.oldPrice : product.oldPrice,
+              productId: product.id,
+              variantId,
+              variantLabel: variant?.label,
+              variantPower: variant?.groupLabel === "Мощность" ? variant.label : undefined,
+              sku: variant?.sku,
+              unit: variant?.unit ?? product.unit ?? "шт",
               stockQuantity,
-              quantity: 1,
+              quantity: Math.min(quantityToAdd, stockQuantity ?? Number.POSITIVE_INFINITY),
             },
           ];
 

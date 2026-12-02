@@ -8,6 +8,7 @@ import { getProductImageUrl } from "@/src/lib/appwrite";
 import { PhoneSuggestionInput, rememberPhoneSuggestion } from "@/components/phone-suggestion-input";
 import { normalizePhone, validatePhone } from "@/lib/phone";
 import type { OrderPdfData } from "@/lib/order-pdf";
+import { getProductVariants } from "@/lib/product-variants";
 import { listCartProductDocuments, type CartProductDocument } from "@/src/lib/products-api";
 import "@/src/i18n/config";
 import { useCartStore } from "@/store/cart-store";
@@ -15,6 +16,8 @@ import { useCartStore } from "@/store/cart-store";
 type HydratedCartItem = {
   id: string;
   quantity: number;
+  variantId?: string;
+  variantLabel?: string;
   variantPower?: string;
   productData: CartProductDocument;
 };
@@ -103,7 +106,7 @@ export default function CartPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const cartProductIdentity = useMemo(
-    () => JSON.stringify(cartItems.map((item) => [item.id, item.productId ?? item.id, item.variantPower ?? null])),
+    () => JSON.stringify(cartItems.map((item) => [item.id, item.productId ?? item.id, item.variantId ?? item.variantPower ?? null])),
     [cartItems],
   );
 
@@ -141,29 +144,34 @@ export default function CartPage() {
         if (ignore) return;
 
         const combined = itemsToLoad
-          .map((cartRecord) => {
+          .flatMap((cartRecord): Array<{ id: string; variantId?: string; variantLabel?: string; productData: CartProductDocument }> => {
             const matched = response.documents.find((document) => document.id === (cartRecord.productId ?? cartRecord.id));
-            const variants = matched?.powerVariants ?? [];
-            const variant = cartRecord.variantPower
-              ? variants.find((item) => item.power === cartRecord.variantPower)
-              : variants.find((item) => item.stockQuantity > 0) ?? variants[0];
+            const variants = matched ? getProductVariants(matched) : [];
+            const variantId = cartRecord.variantId ?? cartRecord.variantPower;
+            const variant = variantId
+              ? variants.find((item) => item.id === variantId || item.label === variantId)
+              : undefined;
 
-            return matched
-              ? {
-                  id: cartRecord.id,
-                  productData: variant
-                    ? {
-                        ...matched,
-                        price: variant.price,
-                        oldPrice: variant.oldPrice,
-                        old_price: variant.oldPrice,
-                        stockQuantity: variant.stockQuantity,
-                      }
-                    : matched,
-                }
-              : null;
-          })
-          .filter((item): item is { id: string; productData: CartProductDocument } => item !== null);
+            if (!matched || (variantId && !variant)) return [];
+
+            return [{
+              id: cartRecord.id,
+              variantId: variant?.id ?? variantId,
+              variantLabel: cartRecord.variantLabel ?? cartRecord.variantPower ?? variant?.label,
+              productData: variant
+                ? {
+                    ...matched,
+                    price: variant.price,
+                    oldPrice: variant.oldPrice,
+                    old_price: variant.oldPrice,
+                    stock: variant.stock,
+                    stockQuantity: variant.stock,
+                    unit: variant.unit,
+                    sku: variant.sku,
+                  }
+                : matched,
+            }];
+          });
         const unavailableIds = itemsToLoad
           .filter((item) => !combined.some((loaded) => loaded.id === item.id))
           .map((item) => item.id);
@@ -206,24 +214,13 @@ export default function CartPage() {
       const productData = productDataByCartId[item.id];
       if (!productData) return [];
 
-      const variants = productData.powerVariants ?? [];
-      const selectedVariant = item.variantPower
-        ? variants.find((variant) => variant.power === item.variantPower)
-        : variants.find((variant) => variant.stockQuantity > 0) ?? variants[0];
-
       return [{
         id: item.id,
         quantity: item.quantity,
-        variantPower: item.variantPower ?? selectedVariant?.power,
-        productData: selectedVariant
-          ? {
-              ...productData,
-              price: selectedVariant.price,
-              oldPrice: selectedVariant.oldPrice,
-              old_price: selectedVariant.oldPrice,
-              stockQuantity: selectedVariant.stockQuantity,
-            }
-          : productData,
+        variantId: item.variantId ?? item.variantPower,
+        variantLabel: item.variantLabel ?? item.variantPower,
+        variantPower: item.variantPower,
+        productData,
       }];
     }),
     [cartItems, productDataByCartId],
@@ -287,7 +284,8 @@ export default function CartPage() {
         !/^[\da-f]{24}$/i.test(item.productData.id)
         || !Number.isInteger(item.quantity)
         || item.quantity < 1
-        || item.quantity > 100000,
+        || item.quantity > 100000
+        || (productStock(item.productData) !== undefined && item.quantity > (productStock(item.productData) ?? 0)),
       )
     ) {
       setOrderError(t("cartPage.invalidItems"));
@@ -319,7 +317,7 @@ export default function CartPage() {
           const unitPrice = productPrice(item.productData);
           return {
             name: item.productData.title_ru || productTitle(item.productData, "ru", t("cartPage.fallbackProduct")),
-            variant: item.variantPower,
+            variant: item.variantLabel ?? item.variantPower,
             quantity: item.quantity,
             unitPrice,
             lineTotal: unitPrice * item.quantity,
@@ -338,7 +336,8 @@ export default function CartPage() {
           customerComment: order.customerComment,
           items: hydratedItems.map((item) => ({
             productId: item.productData.id,
-            variant: item.variantPower,
+            variantId: item.variantId,
+            variant: item.variantLabel ?? item.variantPower,
             quantity: item.quantity,
           })),
         }),
@@ -593,7 +592,7 @@ export default function CartPage() {
                   >
                     <Link
                       className="flex aspect-square w-full items-center justify-center rounded-lg bg-white p-3 sm:size-24 sm:shrink-0"
-                      href={`/product/${item.id}`}
+                      href={`/product/${item.productData.id}`}
                     >
                       <img
                         alt={productTitle(item.productData, language, t("cartPage.fallbackProduct"))}
@@ -603,14 +602,15 @@ export default function CartPage() {
                     </Link>
 
                     <div className="min-w-0 flex-1">
-                      <Link href={`/product/${item.id}`}>
+                      <Link href={`/product/${item.productData.id}`}>
                         <h2 className="line-clamp-2 text-lg font-bold text-zinc-950 transition hover:text-orange-500 dark:text-white">
                           {productTitle(item.productData, language, t("cartPage.fallbackProduct"))}
-                          {item.variantPower ? ` · ${item.variantPower}` : ""}
+                          {item.variantLabel || item.variantPower ? ` · ${item.variantLabel ?? item.variantPower}` : ""}
                         </h2>
                       </Link>
                       <p className="mt-2 text-sm text-zinc-500">
                         {t("cartPage.unitPrice", { price: price.toLocaleString("ru-RU") })}
+                        {item.productData.unit ? ` / ${item.productData.unit}` : ""}
                       </p>
                     </div>
 

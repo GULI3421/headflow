@@ -11,7 +11,7 @@
       "installation": "Installation"
     },
     "searchLabel": "Equipment search",
-    "searchPlaceholder": "Search equipment...",
+    "searchPlaceholder": "Search boilers, radiators...",
     "calculator": "Calculator",
     "city": "Bishkek",
     "cart": "Cart",
@@ -394,6 +394,15 @@
     "addToCartAria": "Add {{brand}} {{name}} to cart",
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
+    "unitPrice": "{{price}} som / {{unit}}",
+    "totalPrice": "Total: {{price}} som",
+    "sku": "SKU",
+    "variantGroups": {
+      "size": "Size",
+      "diameter": "Diameter",
+      "volume": "Volume",
+      "power": "Power"
+    },
     "items": {
       "vaillantGasBoiler": {
         "name": "Gas boiler",

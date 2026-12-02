@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireAdminSession } from "@/src/lib/admin-api-auth";
 import { prisma } from "@/src/lib/prisma";
+import { parseProductVariants } from "@/lib/product-variants";
 
 class InvalidProductError extends Error {}
 
@@ -15,6 +16,7 @@ const productCardSelect = {
   oldPrice: true,
   stock: true,
   stockQuantity: true,
+  variants: true,
   powerVariants: true,
   image_id: true,
   imageUrl: true,
@@ -48,12 +50,18 @@ function stringArray(value: unknown) {
     : [];
 }
 
+function numberValue(value: unknown) {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+}
+
 function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
   if (!isRecord(value)) throw new InvalidProductError("Product data must be an object.");
 
-  const title = String(value.title_ru ?? value.title ?? "").trim();
-  const price = Number(value.price);
-  const category = String(value.category ?? "").trim();
+  const titleValue = value.title_ru ?? value.title;
+  const title = typeof titleValue === "string" ? titleValue.trim() : "";
+  const price = numberValue(value.price);
+  const category = typeof value.category === "string" ? value.category.trim() : "";
 
   if (!title || !category || !Number.isFinite(price) || price < 0) {
     throw new InvalidProductError("Title, category, and a valid price are required.");
@@ -65,32 +73,39 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     category,
     image_id: stringArray(value.image_id ?? value.images),
     power_options: stringArray(value.power_options),
-    specs: typeof value.specs === "string" || Array.isArray(value.specs) ? value.specs as Prisma.InputJsonValue : "",
   };
-  const stockValue = value.stockQuantity ?? value.stock;
-  if (stockValue !== undefined) {
-    const stock = Number(stockValue);
+  if (value.specs !== undefined && value.specs !== null && value.specs !== "") {
+    data.specs = value.specs as Prisma.InputJsonValue;
+  }
+  const stockQuantityValue = value.stockQuantity;
+  const hasStockQuantity = stockQuantityValue !== undefined && stockQuantityValue !== null && stockQuantityValue !== "";
+  const stockValue = hasStockQuantity ? stockQuantityValue : value.stock;
+  if (stockValue !== undefined && stockValue !== null && stockValue !== "") {
+    const stock = numberValue(stockValue);
     if (!Number.isInteger(stock) || stock < 0) throw new InvalidProductError("Stock must be a non-negative whole number.");
     data.stockQuantity = stock;
     data.stock = stock;
   }
-  const oldPriceValue = value.oldPrice ?? value.old_price;
+  const oldPriceValue = value.oldPrice !== undefined ? value.oldPrice : value.old_price;
   if (oldPriceValue === null || oldPriceValue === "") {
     data.oldPrice = null;
     data.old_price = null;
   } else if (oldPriceValue !== undefined) {
-    const oldPrice = Number(oldPriceValue);
+    const oldPrice = numberValue(oldPriceValue);
     if (!Number.isFinite(oldPrice) || oldPrice < 0) throw new InvalidProductError("Old price must be non-negative.");
     data.oldPrice = oldPrice;
     data.old_price = oldPrice;
+  }
+  if (value.powerVariants !== undefined && !Array.isArray(value.powerVariants)) {
+    throw new InvalidProductError("Power variants must be an array.");
   }
   if (Array.isArray(value.powerVariants)) {
     const variants = value.powerVariants.map((entry) => {
       if (!isRecord(entry)) throw new InvalidProductError("Invalid power variant.");
       const power = String(entry.power ?? "").trim();
-      const price = Number(entry.price);
-      const stockQuantity = Number(entry.stockQuantity);
-      const oldPrice = entry.oldPrice == null || entry.oldPrice === "" ? null : Number(entry.oldPrice);
+      const price = numberValue(entry.price);
+      const stockQuantity = numberValue(entry.stockQuantity);
+      const oldPrice = entry.oldPrice == null || entry.oldPrice === "" ? null : numberValue(entry.oldPrice);
       if (!power || !Number.isFinite(price) || price < 0 || (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice < 0)) || !Number.isInteger(stockQuantity) || stockQuantity < 0) {
         throw new InvalidProductError("Each power option needs a name, valid price, and whole non-negative stock.");
       }
@@ -98,8 +113,21 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     });
     data.powerVariants = variants as Prisma.InputJsonValue;
   }
-  if (value.stock !== undefined) {
-    const stock = Number(value.stock);
+  if ("variants" in value) {
+    try {
+      const variants = parseProductVariants(value.variants);
+      data.variants = variants as Prisma.InputJsonValue;
+      if (variants.length > 0 && variants.every((variant) => variant.stock !== undefined)) {
+        const totalStock = variants.reduce((total, variant) => total + (variant.stock ?? 0), 0);
+        data.stock = totalStock;
+        data.stockQuantity = totalStock;
+      }
+    } catch (error) {
+      throw new InvalidProductError(error instanceof Error ? error.message : "Invalid product variations.");
+    }
+  }
+  if (value.stock !== undefined && value.stock !== null && value.stock !== "") {
+    const stock = numberValue(value.stock);
     if (!Number.isInteger(stock) || stock < 0) throw new InvalidProductError("Stock must be a non-negative whole number.");
     data.stock = stock;
   }
@@ -111,7 +139,7 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     } else if (typeof imageUrl !== "string" || imageUrl.length > 2048 || /^data:/i.test(imageUrl)) {
       throw new InvalidProductError("Укажите URL или путь загруженного изображения, а не встроенные данные изображения.");
     } else {
-      data.imageUrl = imageUrl.trim();
+      data.imageUrl = imageUrl.trim() || null;
     }
   }
 
@@ -131,7 +159,7 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
   ] as const;
   for (const key of optionalStrings) {
     const field = value[key];
-    if (typeof field === "string") data[key] = field;
+    if (typeof field === "string" && field.trim()) data[key] = field.trim();
   }
   for (const key of ["certificateUrl", "certificateFileName", "passportUrl", "passportFileName"] as const) {
     const field = value[key];
@@ -142,17 +170,6 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     } else if (field !== undefined) {
       throw new InvalidProductError(`${key} must be a string or null.`);
     }
-  }
-
-  const oldPrice = value.old_price;
-  if (oldPrice === null || oldPrice === "") {
-    data.old_price = null;
-  } else if (oldPrice !== undefined) {
-    const parsedPrice = Number(oldPrice);
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      throw new InvalidProductError("Old price must be a valid non-negative number.");
-    }
-    data.old_price = parsedPrice;
   }
 
   return data;
@@ -200,6 +217,7 @@ export async function GET(request: Request) {
           price: true,
           stock: true,
           stockQuantity: true,
+          variants: true,
           powerVariants: true,
           image_id: true,
           imageUrl: true,
@@ -240,27 +258,58 @@ export async function POST(request: Request) {
     const product = await prisma.product.create({ data: productData(await request.json()) });
     return NextResponse.json(product, { status: 201 });
   } catch (error) {
-    if (error instanceof InvalidProductError || error instanceof SyntaxError) {
+    if (error instanceof InvalidProductError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({
+        error: "Тело запроса содержит некорректный JSON.",
+        ...(process.env.NODE_ENV !== "production" ? { details: error.message } : {}),
+      }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientValidationError) {
       const unknownField = error.message.match(/Unknown argument [`'\"]([^`'\"]+)[`'\"]/i)?.[1];
-      if (unknownField && new Set(["oldPrice", "stockQuantity", "powerVariants", "certificateUrl", "certificateFileName", "passportUrl", "passportFileName"]).has(unknownField)) {
+      const schemaFields = new Set([
+        "oldPrice", "stockQuantity", "variants", "powerVariants", "imageUrl", "specs",
+        "old_price", "image_id", "power_options", "certificateUrl", "certificateFileName",
+        "passportUrl", "passportFileName",
+      ]);
+      if (unknownField && schemaFields.has(unknownField)) {
         console.error("POST /api/products Prisma Client is stale for the current schema", { unknownField, message: error.message });
         return NextResponse.json({
           error: `Сервер использует устаревший Prisma Client (поле «${unknownField}»). Остановите dev-сервер, выполните npx prisma generate и запустите npm run dev заново.`,
           code: "STALE_PRISMA_CLIENT",
+          ...(process.env.NODE_ENV !== "production" ? { details: error.message.slice(0, 600) } : {}),
         }, { status: 503 });
       }
       console.error("POST /api/products Prisma validation error", error.message);
-      return NextResponse.json({ error: "Prisma отклонила данные товара. Проверьте формат цены, остатка, вариантов и характеристик.", details: error.message.split("\n").slice(0, 4).join(" ").slice(0, 300) }, { status: 400 });
+      return NextResponse.json({
+        error: "Prisma отклонила данные товара. Проверьте формат цены, остатка, вариантов и характеристик.",
+        ...(process.env.NODE_ENV !== "production"
+          ? { details: error.message.split("\n").slice(0, 6).join(" ").slice(0, 600) }
+          : {}),
+      }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       console.error("POST /api/products Prisma request error", { code: error.code, message: error.message, meta: error.meta });
-      return NextResponse.json({ error: `Не удалось создать товар в базе данных (код ${error.code}).`, code: error.code }, { status: 500 });
+      const validationCodes = new Set(["P2000", "P2009", "P2011", "P2012", "P2023"]);
+      const isValidationError = validationCodes.has(error.code);
+      return NextResponse.json({
+        error: isValidationError
+          ? "Данные товара не соответствуют ограничениям базы данных. Проверьте цену, остаток, варианты и характеристики."
+          : `Не удалось создать товар в базе данных (код ${error.code}).`,
+        code: error.code,
+        ...(process.env.NODE_ENV !== "production"
+          ? { details: error.message.slice(0, 600) }
+          : {}),
+      }, { status: isValidationError ? 400 : 500 });
     }
     const message = error instanceof Error ? error.message : "Неизвестная ошибка.";
     console.error("POST /api/products failed", error);
-    return NextResponse.json({ error: `Не удалось добавить товар: ${message.slice(0, 400)}`, code: "PRODUCT_CREATE_FAILED" }, { status: 500 });
+    return NextResponse.json({
+      error: "Не удалось добавить товар из-за ошибки сервера.",
+      code: "PRODUCT_CREATE_FAILED",
+      ...(process.env.NODE_ENV !== "production" ? { details: message.slice(0, 600) } : {}),
+    }, { status: 500 });
   }
 }

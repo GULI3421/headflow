@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, FileText, Heart, Loader2, ShoppingCart } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { ProductGrid } from "@/components/product-grid";
 import type { Product } from "@/lib/products";
+import { getDefaultProductVariant, getProductVariants, getVariantStock } from "@/lib/product-variants";
 import { getStockStatus } from "@/lib/stock-status";
 import { getProductImageUrl } from "@/src/lib/appwrite";
 import {
@@ -16,6 +18,7 @@ import {
 } from "@/src/lib/products-api";
 import { useCartStore } from "@/store/cart-store";
 import { useFavorites } from "@/store/use-favorites";
+import { QuantityControl, VariantSelector } from "@/components/product-purchase-controls";
 
 function parseSpecs(specs: ProductDocument["specs"]) {
   if (!specs) return [];
@@ -37,11 +40,13 @@ function parseSpecs(specs: ProductDocument["specs"]) {
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const productId = params.id;
+  const { t, i18n } = useTranslation();
   const addItem = useCartStore((state) => state.addItem);
   const { isFavorite, toggleFavorite } = useFavorites();
   const [product, setProduct] = useState<ProductDocument | null>(null);
   const [mappedProduct, setMappedProduct] = useState<Product | null>(null);
-  const [selectedVariantPower, setSelectedVariantPower] = useState("");
+  const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +69,11 @@ export default function ProductDetailPage() {
         if (ignore) return;
 
         setProduct(response);
-        setMappedProduct(mapProduct(response, "ru"));
-        const variants = Array.isArray(response.powerVariants) ? response.powerVariants : [];
-        const defaultVariant = variants.find((variant) => variant.stockQuantity > 0) ?? variants[0];
-        setSelectedVariantPower(defaultVariant?.power ?? "");
+        const mapped = mapProduct(response, "ru");
+        setMappedProduct(mapped);
+        const defaultVariant = getDefaultProductVariant(getProductVariants(mapped));
+        setSelectedVariantId(defaultVariant?.id ?? "");
+        setQuantity(1);
 
         try {
           const relatedData = await listRelatedProductDocuments(response.category ?? "", response.id, 8);
@@ -102,6 +108,19 @@ export default function ProductDetailPage() {
     };
   }, [productId]);
 
+  const variants = useMemo(
+    () => mappedProduct ? getProductVariants(mappedProduct) : [],
+    [mappedProduct],
+  );
+  const defaultVariant = getDefaultProductVariant(variants);
+  const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) ?? defaultVariant;
+  const unit = selectedVariant?.unit ?? mappedProduct?.unit ?? "шт";
+  const price = selectedVariant?.price ?? mappedProduct?.price ?? Number(product?.price ?? 0);
+  const oldPrice = selectedVariant ? selectedVariant.oldPrice : mappedProduct?.oldPrice ?? product?.oldPrice ?? product?.old_price;
+  const stock = getVariantStock(selectedVariant, mappedProduct?.stockQuantity ?? product?.stockQuantity ?? product?.stock);
+  const stockStatus = typeof stock === "number" ? getStockStatus(stock, unit) : null;
+  const currencyLocale = i18n.language === "en" ? "en-US" : "ru-RU";
+
   const specs = useMemo(() => {
     if (!product || !mappedProduct) return [];
 
@@ -109,12 +128,12 @@ export default function ProductDetailPage() {
       { label: "Бренд", value: product?.brand || mappedProduct?.brand },
       { label: "Категория", value: product?.category },
       { label: "Подкатегория", value: product?.subcategory || "" },
-      { label: "Мощность", value: product?.power || mappedProduct?.power },
+      { label: selectedVariant?.groupLabel ?? "Мощность", value: selectedVariant?.label ?? product?.power ?? mappedProduct?.power },
       { label: "Давление", value: product?.pressure || mappedProduct?.pressure },
       { label: "Энергоэффективность", value: product?.energyClass || mappedProduct?.energyClass },
       ...parseSpecs(product?.specs),
     ].filter((item) => item.value && item.value !== "-");
-  }, [mappedProduct, product]);
+  }, [mappedProduct, product, selectedVariant]);
 
   if (isLoading) {
     return (
@@ -246,13 +265,42 @@ export default function ProductDetailPage() {
             <div className="mt-7 flex flex-col gap-4 border-y border-zinc-200 py-6 dark:border-white/10 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-zinc-500 dark:text-white/38">Цена</p>
-                {(() => { const variant = product?.powerVariants?.find((item) => item.power === selectedVariantPower); const price = variant?.price ?? Number(product?.price ?? 0); const oldPrice = variant?.oldPrice ?? product?.oldPrice ?? product?.old_price; return <><p className="mt-1 text-4xl font-black text-[#FF4D00]">{price.toLocaleString("ru-RU")} сом</p>{Number(oldPrice ?? 0) > price && <p className="mt-1 text-lg text-zinc-500 line-through">{Number(oldPrice).toLocaleString("ru-RU")} сом</p>}</>; })()}
+                <p className="mt-1 text-4xl font-black text-[#FF4D00]">
+                  {t("products.unitPrice", { price: price.toLocaleString(currencyLocale), unit })}
+                </p>
+                {oldPrice !== undefined && oldPrice !== null && oldPrice > price && (
+                  <p className="mt-1 text-lg text-zinc-500 line-through">
+                    {oldPrice.toLocaleString(currencyLocale)} сом / {unit}
+                  </p>
+                )}
+                <p className="mt-2 text-sm font-bold text-zinc-600 dark:text-zinc-400">
+                  {t("products.totalPrice", { price: (price * quantity).toLocaleString(currencyLocale) })}
+                </p>
               </div>
-              {(() => { const variant = product?.powerVariants?.find((item) => item.power === selectedVariantPower); const stock = Number(variant?.stockQuantity ?? product?.stockQuantity ?? product?.stock ?? 0); const status = getStockStatus(stock); return <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${status.className}`}>{status.key === "inStock" && <CheckCircle2 size={16} aria-hidden />}{status.label}</div>; })()}
+              {stockStatus && (
+                <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${stockStatus.className}`}>
+                  {stockStatus.key === "inStock" && <CheckCircle2 size={16} aria-hidden />}
+                  {stockStatus.label}
+                </div>
+              )}
             </div>
 
             <div className="mt-6">
-              {Array.isArray(product?.powerVariants) && product.powerVariants.length > 0 && <section className="mb-5 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"><label className="grid gap-2 font-bold">Вариант мощности<select className="h-11 rounded-md border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900" value={selectedVariantPower} onChange={(event) => setSelectedVariantPower(event.target.value)}>{product.powerVariants.map((variant) => <option key={variant.power} value={variant.power}>{variant.power} · {variant.stockQuantity > 0 ? `${variant.stockQuantity} шт.` : "Нет в наличии"}</option>)}</select></label></section>}
+              {variants.length > 0 && (
+                <section className="mb-5 grid gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+                  <VariantSelector
+                    onSelect={(variantId) => {
+                      setSelectedVariantId(variantId);
+                      setQuantity(1);
+                    }}
+                    selectedVariantId={selectedVariant?.id ?? ""}
+                    variants={variants}
+                  />
+                  {selectedVariant?.sku && (
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("products.sku")}: {selectedVariant.sku}</p>
+                  )}
+                </section>
+              )}
               <h2 className="text-sm font-black uppercase tracking-widest text-zinc-500 dark:text-white/45">Характеристики</h2>
               <dl className="mt-4 grid gap-2 sm:grid-cols-2">
                 {specs.map((spec) => (
@@ -264,15 +312,24 @@ export default function ProductDetailPage() {
               </dl>
             </div>
 
-            <button
-              className="mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-md bg-[#FF4D00] text-sm font-black uppercase text-white shadow-[0_0_32px_rgba(255,77,0,0.22)] transition hover:bg-[#e64800] disabled:cursor-not-allowed disabled:bg-zinc-400"
-              onClick={() => { if (!mappedProduct) return; const variant = product?.powerVariants?.find((item) => item.power === selectedVariantPower); addItem(variant ? { ...mappedProduct, id: `${mappedProduct.id}::${variant.power}`, name: `${mappedProduct.name} · ${variant.power}`, price: variant.price, oldPrice: variant.oldPrice, stockQuantity: variant.stockQuantity, variantPower: variant.power } : mappedProduct); }}
-              disabled={Number(product?.powerVariants?.find((item) => item.power === selectedVariantPower)?.stockQuantity ?? product?.stockQuantity ?? product?.stock ?? 0) <= 0}
-              type="button"
-            >
-              <ShoppingCart size={19} aria-hidden />
-              {Number(product?.powerVariants?.find((item) => item.power === selectedVariantPower)?.stockQuantity ?? product?.stockQuantity ?? product?.stock ?? 0) <= 0 ? "Нет в наличии" : "Добавить в корзину"}
-            </button>
+            <div className="mt-7 flex min-w-0 flex-wrap items-center gap-3">
+              <QuantityControl
+                maxQuantity={stock}
+                onChange={setQuantity}
+                quantity={quantity}
+              />
+              <button
+                className="flex h-14 min-w-[220px] flex-1 items-center justify-center gap-2 rounded-md bg-[#FF4D00] px-4 text-sm font-black uppercase text-white shadow-[0_0_32px_rgba(255,77,0,0.22)] transition hover:bg-[#e64800] disabled:cursor-not-allowed disabled:bg-zinc-400"
+                onClick={() => {
+                  if (mappedProduct) addItem(mappedProduct, selectedVariant, quantity);
+                }}
+                disabled={stockStatus?.key === "outOfStock"}
+                type="button"
+              >
+                <ShoppingCart size={19} aria-hidden />
+                {stockStatus?.key === "outOfStock" ? "Нет в наличии" : "Добавить в корзину"}
+              </button>
+            </div>
           </div>
         </div>
 

@@ -58,14 +58,14 @@ export default function HomePage() {
   }
 
   return (
-    <>
+    <div className="flex min-w-0 items-start">
       <SidebarCatalog />
 
-      <div className="lg:pl-[70px]">
+      <div className="min-w-0 flex-1">
         <Hero />
 
         <section className="bg-[#F7F7F4] py-14 text-[#151515] dark:bg-[#0F0F0F] dark:text-white md:py-20">
-          <div className="container-shell">
+          <div className="container-shell min-w-0">
             <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
                 <p className="text-sm font-black uppercase text-[#FF4F00]">Популярные товары</p>
@@ -89,6 +89,6 @@ export default function HomePage() {
         <CategorySection />
         <TrustBlocks />
       </div>
-    </>
+    </div>
   );
 }

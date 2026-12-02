@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireAdminSession } from "@/src/lib/admin-api-auth";
 import { prisma } from "@/src/lib/prisma";
+import { parseProductVariants } from "@/lib/product-variants";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -82,6 +83,21 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         return { power, price, oldPrice, stockQuantity };
       });
       fields.powerVariants = variants as Prisma.InputJsonValue;
+    }
+    if ("variants" in data) {
+      try {
+        const variants = parseProductVariants(data.variants);
+        fields.variants = variants as Prisma.InputJsonValue;
+        if (variants.length > 0 && variants.every((variant) => variant.stock !== undefined)) {
+          const totalStock = variants.reduce((total, variant) => total + (variant.stock ?? 0), 0);
+          fields.stock = totalStock;
+          fields.stockQuantity = totalStock;
+        }
+      } catch (error) {
+        return NextResponse.json({
+          error: error instanceof Error ? error.message : "Invalid product variations.",
+        }, { status: 400 });
+      }
     }
     if ("category" in data) {
       const category = String(data.category ?? "").trim();
@@ -178,7 +194,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
     if (error instanceof Prisma.PrismaClientValidationError) {
       const unknownField = error.message.match(/Unknown argument [`'\"]([^`'\"]+)[`'\"]/i)?.[1];
-      const schemaFields = new Set(["oldPrice", "stockQuantity", "powerVariants", "certificateUrl", "certificateFileName", "passportUrl", "passportFileName"]);
+      const schemaFields = new Set(["oldPrice", "stockQuantity", "variants", "powerVariants", "certificateUrl", "certificateFileName", "passportUrl", "passportFileName"]);
       if (unknownField && schemaFields.has(unknownField)) {
         console.error("PATCH /api/products/:id Prisma Client is stale for the current schema", { unknownField, message: error.message });
         return NextResponse.json({

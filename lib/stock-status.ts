@@ -2,7 +2,7 @@ export const LOW_STOCK_THRESHOLD = 3;
 
 export type StockStatusKey = "outOfStock" | "lowStock" | "inStock";
 
-export function getStockStatus(stockQuantity: number) {
+export function getStockStatus(stockQuantity: number, unit = "шт") {
   const quantity = Number.isFinite(stockQuantity) ? stockQuantity : 0;
 
   if (quantity <= 0) {
@@ -17,7 +17,7 @@ export function getStockStatus(stockQuantity: number) {
   if (quantity <= LOW_STOCK_THRESHOLD) {
     return {
       key: "lowStock" as const,
-      label: `Мало (осталось ${quantity} шт.)`,
+      label: `Мало (осталось ${quantity} ${unit})`,
       className: "border-orange-500/25 bg-orange-500/10 text-orange-500 dark:text-orange-400",
       photoClassName: "border-orange-400/35 text-orange-300",
     };
@@ -25,7 +25,7 @@ export function getStockStatus(stockQuantity: number) {
 
   return {
     key: "inStock" as const,
-    label: `В наличии (${quantity} шт.)`,
+    label: `В наличии (${quantity} ${unit})`,
     className: "border-green-500/25 bg-green-500/10 text-green-500 dark:text-green-400",
     photoClassName: "border-green-400/35 text-green-300",
   };

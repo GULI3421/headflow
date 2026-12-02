@@ -225,7 +225,7 @@ export function SidebarCatalog() {
     <>
       <motion.aside
         animate={{ width: isExpanded ? 280 : 70 }}
-        className="fixed bottom-0 left-0 top-28 z-[998] hidden overflow-hidden border-r border-black/10 bg-white px-2 py-4 text-[#151515] shadow-2xl shadow-black/10 dark:border-white/5 dark:bg-[#111111] dark:text-white lg:block"
+        className="sticky top-28 hidden h-[calc(100vh-7rem)] shrink-0 overflow-hidden border-r border-black/10 bg-white px-2 py-4 text-[#151515] shadow-2xl shadow-black/10 dark:border-white/5 dark:bg-[#111111] dark:text-white lg:block"
         initial={false}
         transition={{ type: "spring", stiffness: 260, damping: 30 }}
       >

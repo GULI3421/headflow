@@ -11,7 +11,7 @@
       "installation": "Монтаж"
     },
     "searchLabel": "Жабдууларды издөө",
-    "searchPlaceholder": "Жабдууларды издөө...",
+    "searchPlaceholder": "Казандарды, радиаторлорду издөө...",
     "calculator": "Калькулятор",
     "city": "Бишкек",
     "cart": "Себет",
@@ -394,6 +394,15 @@
     "addToCartAria": "{{brand}} {{name}} себетке кошуу",
     "addFavorite": "Тандалмаларга кошуу",
     "removeFavorite": "Тандалмалардан алып салуу",
+    "unitPrice": "{{price}} сом / {{unit}}",
+    "totalPrice": "Жалпы: {{price}} сом",
+    "sku": "Артикул",
+    "variantGroups": {
+      "size": "Өлчөмү",
+      "diameter": "Диаметри",
+      "volume": "Көлөмү",
+      "power": "Кубаттуулугу"
+    },
     "items": {
       "vaillantGasBoiler": {
         "name": "Газ казандыгы",

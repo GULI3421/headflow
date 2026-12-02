@@ -10,6 +10,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 type OrderStatus = "NEW" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 type InventoryOrderItem = {
   productId?: string | null;
+  variantId?: string | null;
   inventoryDeducted?: number | null;
   name: string;
   variant: string | null;
@@ -30,6 +31,7 @@ const inventoryProductSelect = {
   title_ru: true,
   stock: true,
   stockQuantity: true,
+  variants: true,
   powerVariants: true,
 } satisfies Prisma.ProductSelect;
 
@@ -45,27 +47,37 @@ function normalizeText(value: string) {
   return value.trim().toLowerCase();
 }
 
-function productHasVariants(product: { powerVariants: Prisma.JsonValue | null }) {
-  return Array.isArray(product.powerVariants) && product.powerVariants.length > 0;
+function productHasVariants(product: { variants: Prisma.JsonValue | null; powerVariants: Prisma.JsonValue | null }) {
+  return (Array.isArray(product.variants) && product.variants.length > 0)
+    || (Array.isArray(product.powerVariants) && product.powerVariants.length > 0);
 }
 
-function productHasVariant(product: { powerVariants: Prisma.JsonValue | null }, power: string) {
-  if (!Array.isArray(product.powerVariants)) return false;
-  const normalizedPower = normalizeText(power);
-  return product.powerVariants.some((variant) => (
+function productHasVariant(
+  product: { variants: Prisma.JsonValue | null; powerVariants: Prisma.JsonValue | null },
+  variantId: string,
+  variantLabel: string,
+) {
+  const normalizedId = normalizeText(variantId);
+  const normalizedLabel = normalizeText(variantLabel);
+  const matches = (variant: Prisma.JsonValue) => (
     isJsonObject(variant)
-    && typeof variant.power === "string"
-    && normalizeText(variant.power) === normalizedPower
-  ));
+    && (
+      (typeof variant.id === "string" && normalizeText(variant.id) === normalizedId)
+      || (typeof variant.label === "string" && normalizeText(variant.label) === normalizedLabel)
+      || (typeof variant.power === "string" && (normalizeText(variant.power) === normalizedId || normalizeText(variant.power) === normalizedLabel))
+    )
+  );
+  return (Array.isArray(product.variants) && product.variants.some(matches))
+    || (Array.isArray(product.powerVariants) && product.powerVariants.some(matches));
 }
 
-function productHasVariantPrice(product: { powerVariants: Prisma.JsonValue | null }, price: number) {
-  if (!Array.isArray(product.powerVariants)) return false;
-  return product.powerVariants.some((variant) => (
-    isJsonObject(variant)
-    && typeof variant.price === "number"
-    && variant.price === price
-  ));
+function productHasVariantPrice(
+  product: { variants: Prisma.JsonValue | null; powerVariants: Prisma.JsonValue | null },
+  price: number,
+) {
+  const matchesPrice = (variant: Prisma.JsonValue) => isJsonObject(variant) && variant.price === price;
+  return (Array.isArray(product.variants) && product.variants.some(matchesPrice))
+    || (Array.isArray(product.powerVariants) && product.powerVariants.some(matchesPrice));
 }
 
 async function findInventoryProduct(
@@ -94,9 +106,9 @@ async function findInventoryProduct(
     ? exactMatches
     : nameCandidates.filter((product) => normalizeText(product.title_ru).includes(itemName));
 
-  const requestedVariant = item.variant;
+  const requestedVariant = item.variantId ?? item.variant ?? "";
   if (requestedVariant) {
-    const variantMatches = matches.filter((product) => productHasVariant(product, requestedVariant));
+    const variantMatches = matches.filter((product) => productHasVariant(product, requestedVariant, item.variant ?? ""));
     if (variantMatches.length === 1) return variantMatches[0];
     if (variantMatches.length > 1) {
       throw new InventoryUpdateError(`Найдено несколько товаров «${item.name}» с вариантом «${requestedVariant}».`);
@@ -130,10 +142,71 @@ async function adjustProductStock(
   quantityDelta: number,
 ): Promise<InventoryAdjustment> {
   const product = await findInventoryProduct(transaction, item);
+  const genericVariants = Array.isArray(product.variants) ? product.variants : [];
+  if (genericVariants.length > 0) {
+    const requestedVariantId = item.variantId ?? "";
+    const requestedVariantLabel = item.variant ?? "";
+    let variantIndex = genericVariants.findIndex((variant) => (
+      isJsonObject(variant)
+      && (
+        (requestedVariantId && typeof variant.id === "string" && normalizeText(variant.id) === normalizeText(requestedVariantId))
+        || (requestedVariantLabel && typeof variant.label === "string" && normalizeText(variant.label) === normalizeText(requestedVariantLabel))
+      )
+    ));
+
+    if (variantIndex < 0 && !requestedVariantId && !requestedVariantLabel) {
+      variantIndex = genericVariants.findIndex((variant) => (
+        isJsonObject(variant) && typeof variant.price === "number" && variant.price === item.unitPrice
+      ));
+      if (variantIndex < 0) variantIndex = 0;
+    }
+    if (variantIndex < 0) {
+      throw new InventoryUpdateError(`Вариант «${requestedVariantLabel || requestedVariantId}» товара «${item.name}» больше не найден.`);
+    }
+
+    const selectedVariant = genericVariants[variantIndex];
+    if (!isJsonObject(selectedVariant)) {
+      throw new InventoryUpdateError(`У товара «${item.name}» указан некорректный вариант.`);
+    }
+    const variantLabel = typeof selectedVariant.label === "string" ? selectedVariant.label : requestedVariantLabel;
+    const currentVariantStock = selectedVariant.stock;
+    if (currentVariantStock === undefined) {
+      return { deductedQuantity: 0, variant: variantLabel || null };
+    }
+    if (typeof currentVariantStock !== "number" || !Number.isInteger(currentVariantStock) || currentVariantStock < 0) {
+      throw new InventoryUpdateError(`У варианта «${variantLabel}» товара «${item.name}» некорректный остаток.`);
+    }
+
+    const nextStock = Math.max(0, currentVariantStock + quantityDelta);
+    const nextVariants = genericVariants.map((variant, index) => (
+      index === variantIndex && isJsonObject(variant)
+        ? { ...variant, stock: nextStock }
+        : variant
+    ));
+    const allStocksTracked = nextVariants.every((variant) => (
+      isJsonObject(variant) && typeof variant.stock === "number" && Number.isInteger(variant.stock)
+    ));
+    const totalStock = allStocksTracked
+      ? nextVariants.reduce<number>((total, variant) => total + (isJsonObject(variant) ? Number(variant.stock) : 0), 0)
+      : null;
+
+    await transaction.product.update({
+      where: { id: product.id },
+      data: {
+        variants: nextVariants as Prisma.InputJsonValue,
+        ...(totalStock === null ? {} : { stock: totalStock, stockQuantity: totalStock }),
+      },
+    });
+    return {
+      deductedQuantity: quantityDelta < 0 ? currentVariantStock - nextStock : 0,
+      variant: variantLabel || null,
+    };
+  }
+
   const variants = Array.isArray(product.powerVariants) ? product.powerVariants : [];
 
   if (variants.length > 0) {
-    const requestedVariant = item.variant;
+    const requestedVariant = item.variantId ?? item.variant;
     let variantIndex: number;
     if (requestedVariant) {
       const matchingIndexes = variants.flatMap((variant, index) =>
@@ -214,8 +287,8 @@ async function adjustProductStock(
     };
   }
 
-  if (item.variant) {
-    throw new InventoryUpdateError(`Вариант «${item.variant}» товара «${item.name}» больше не найден.`);
+  if (item.variantId || item.variant) {
+    throw new InventoryUpdateError(`Вариант «${item.variant ?? item.variantId}» товара «${item.name}» больше не найден.`);
   }
   const currentStock = Math.max(0, product.stockQuantity ?? product.stock);
   const nextStock = Math.max(0, currentStock + quantityDelta);

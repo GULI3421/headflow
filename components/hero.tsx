@@ -65,12 +65,12 @@ export function Hero() {
     <section className="relative overflow-hidden bg-[#F7F7F4] pt-28 text-[#151515] dark:bg-[#0F0F0F] dark:text-white md:pt-32">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,77,0,0.12),rgba(247,247,244,0.35)_34%,rgba(247,247,244,0.98)_72%)] dark:bg-[radial-gradient(circle_at_center,rgba(255,79,0,0.20),rgba(15,15,15,0.35)_34%,rgba(15,15,15,0.98)_72%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] dark:bg-[linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.06)_1px,transparent_1px)]" />
-      <div className="container-shell grid min-h-[720px] items-center gap-10 pb-16 lg:grid-cols-[1fr_500px]">
+      <div className="container-shell grid min-h-[720px] min-w-0 items-center gap-10 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)]">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, ease: "easeOut" }}
-          className="relative z-10 flex max-w-3xl flex-col items-start"
+          className="relative z-10 flex min-w-0 max-w-3xl flex-col items-start"
         >
           <span className="mb-5 inline-flex items-center gap-2 rounded-md border border-black/10 bg-white/75 px-3 py-2 text-sm font-bold text-black/72 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-white/82">
             <Flame size={16} className="text-[#FF4F00]" aria-hidden />
@@ -174,7 +174,7 @@ export function Hero() {
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.12, duration: 0.65, ease: "easeOut" }}
-          className="relative z-10 min-h-[520px]"
+          className="relative z-10 min-h-[520px] min-w-0"
         >
           <div className="absolute inset-0 overflow-hidden rounded-2xl border border-white/10 bg-[#111] shadow-2xl">
             <Image

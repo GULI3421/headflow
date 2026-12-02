@@ -12,11 +12,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function findPowerVariant(value: Prisma.JsonValue | null, power: string) {
-  if (!Array.isArray(value)) return null;
-  const variant = value.find((item) => isRecord(item) && item.power === power);
-  if (!isRecord(variant) || typeof variant.power !== "string" || typeof variant.price !== "number") return null;
-  return { power: variant.power, price: variant.price };
+function findProductVariant(
+  variantsValue: Prisma.JsonValue | null,
+  powerVariantsValue: Prisma.JsonValue | null,
+  variantId: string,
+  variantLabel: string,
+) {
+  if (Array.isArray(variantsValue)) {
+    const variant = variantsValue.find((item) => (
+      isRecord(item)
+      && ((variantId && item.id === variantId) || (variantLabel && item.label === variantLabel))
+    ));
+    if (isRecord(variant) && typeof variant.price === "number") {
+      return {
+        id: typeof variant.id === "string" ? variant.id : variantId || variantLabel,
+        label: typeof variant.label === "string" ? variant.label : variantLabel,
+        price: variant.price,
+        stock: typeof variant.stock === "number" ? variant.stock : undefined,
+      };
+    }
+  }
+
+  if (!Array.isArray(powerVariantsValue)) return null;
+  const legacyValue = variantId || variantLabel;
+  const legacyVariant = powerVariantsValue.find((item) => isRecord(item) && item.power === legacyValue);
+  if (!isRecord(legacyVariant) || typeof legacyVariant.power !== "string" || typeof legacyVariant.price !== "number") {
+    return null;
+  }
+  return {
+    id: legacyVariant.power,
+    label: legacyVariant.power,
+    price: legacyVariant.price,
+    stock: typeof legacyVariant.stockQuantity === "number" ? legacyVariant.stockQuantity : undefined,
+  };
 }
 
 export async function GET() {
@@ -89,32 +117,42 @@ export async function POST(request: Request) {
         throw new InvalidOrderError("Проверьте вариант товара.");
       }
       const variant = typeof item.variant === "string" ? item.variant.trim() : "";
+      if (item.variantId !== undefined && item.variantId !== null && typeof item.variantId !== "string") {
+        throw new InvalidOrderError("Проверьте идентификатор варианта товара.");
+      }
+      const variantId = typeof item.variantId === "string" ? item.variantId.trim() : "";
       const productId = typeof item.productId === "string" ? item.productId : "";
       const quantity = item.quantity;
 
-      if (!/^[\da-f]{24}$/i.test(productId) || variant.length > 100) {
+      if (!/^[\da-f]{24}$/i.test(productId) || variant.length > 120 || variantId.length > 120 || variantId.includes("::")) {
         throw new InvalidOrderError("Проверьте товар и его вариант.");
       }
       if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000) {
         throw new InvalidOrderError("Количество товара должно быть положительным целым числом.");
       }
 
-      return { productId, variant, quantity };
+      return { productId, variantId, variant, quantity };
     });
     const productIds = [...new Set(rawItems.map((item) => item.productId))];
     phase = "product lookup";
     const products = await prisma.product.findMany({
       where: { id: { in: productIds } },
-      select: { id: true, title_ru: true, price: true, powerVariants: true },
+      select: { id: true, title_ru: true, price: true, stock: true, stockQuantity: true, variants: true, powerVariants: true },
     });
     const productsById = new Map(products.map((product) => [product.id, product]));
-    const items = rawItems.map(({ productId, variant, quantity }) => {
+    const items = rawItems.map(({ productId, variantId, variant, quantity }) => {
       const product = productsById.get(productId);
       if (!product) throw new InvalidOrderError("Один из товаров больше недоступен. Обновите корзину и попробуйте снова.");
 
-      const selectedVariant = variant ? findPowerVariant(product.powerVariants, variant) : null;
-      if (variant && !selectedVariant) {
+      const selectedVariant = variantId || variant
+        ? findProductVariant(product.variants, product.powerVariants, variantId, variant)
+        : null;
+      if ((variantId || variant) && !selectedVariant) {
         throw new InvalidOrderError(`Вариант «${variant}» товара «${product.title_ru}» больше недоступен.`);
+      }
+      const availableStock = selectedVariant ? selectedVariant.stock : product.stockQuantity ?? product.stock;
+      if (typeof availableStock === "number" && quantity > availableStock) {
+        throw new InvalidOrderError(`Недостаточно товара «${product.title_ru}» в выбранной вариации.`);
       }
 
       const name = typeof product.title_ru === "string" ? product.title_ru.trim() : "";
@@ -126,7 +164,14 @@ export async function POST(request: Request) {
       const lineTotal = unitPrice * quantity;
       if (!Number.isFinite(lineTotal)) throw new InvalidOrderError("Сумма позиции заказа слишком велика.");
 
-      return { name, variant: variant || null, quantity, unitPrice, lineTotal };
+      return {
+        name,
+        variant: selectedVariant?.label ?? (variant || null),
+        variantId: selectedVariant?.id ?? null,
+        quantity,
+        unitPrice,
+        lineTotal,
+      };
     });
     const totalAmount = items.reduce((total, item) => total + item.lineTotal, 0);
     if (!Number.isFinite(totalAmount)) throw new InvalidOrderError("Итоговая сумма заказа слишком велика.");
@@ -148,9 +193,10 @@ export async function POST(request: Request) {
         orderNumber: order.orderNumber,
         createdAt: order.createdAt,
         status: order.status,
-        items: order.items.map(({ name, variant, quantity, unitPrice, lineTotal }) => ({
+        items: order.items.map(({ name, variant, variantId, quantity, unitPrice, lineTotal }) => ({
           name,
           variant,
+          variantId,
           quantity,
           unitPrice,
           lineTotal,

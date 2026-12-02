@@ -1,5 +1,23 @@
 import { categoryHref } from "@/lib/catalog";
 
+export type ProductVariant = {
+  id: string;
+  sku?: string;
+  label: string;
+  groupLabel: string;
+  price: number;
+  oldPrice?: number | null;
+  unit: string;
+  stock?: number;
+};
+
+export type LegacyPowerVariant = {
+  power: string;
+  price: number;
+  oldPrice?: number | null;
+  stockQuantity: number;
+};
+
 export type Product = {
   id: string;
   i18nKey?: string;
@@ -10,7 +28,9 @@ export type Product = {
   price: number;
   oldPrice?: number | null;
   stockQuantity?: number;
-  powerVariants?: { power: string; price: number; oldPrice?: number | null; stockQuantity: number }[];
+  variants?: ProductVariant[];
+  unit?: string;
+  powerVariants?: LegacyPowerVariant[];
   variantPower?: string;
   image: string;
   badgeKey: "inStock" | "new";

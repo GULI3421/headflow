@@ -78,13 +78,13 @@ function CatalogPageContent() {
   }
 
   return (
-    <>
+    <div className="flex min-w-0 items-start">
       <SidebarCatalog />
       <section
-        className="min-h-screen bg-[#F7F7F4] bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] px-4 pb-20 pt-36 text-[#151515] dark:bg-[#0F0F0F] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-white lg:pl-[86px]"
+        className="min-h-screen min-w-0 flex-1 bg-[#F7F7F4] bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] px-4 pb-20 pt-36 text-[#151515] dark:bg-[#0F0F0F] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-white"
         id="products"
       >
-        <div className="container-shell">
+        <div className="container-shell min-w-0">
           <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <p className="text-sm font-black uppercase text-[#FF4F00]">{t("catalog.eyebrow")}</p>
@@ -168,7 +168,7 @@ function CatalogPageContent() {
           {!isLoadingProducts && !productsError && <ProductGrid products={products} />}
         </div>
       </section>
-    </>
+    </div>
   );
 }
 

@@ -11,7 +11,7 @@
       "installation": "Монтаж"
     },
     "searchLabel": "Поиск оборудования",
-    "searchPlaceholder": "Поиск оборудования...",
+    "searchPlaceholder": "Поиск котлов, радиаторов...",
     "calculator": "Калькулятор",
     "city": "Бишкек",
     "cart": "Корзина",
@@ -394,6 +394,15 @@
     "addToCartAria": "Добавить {{brand}} {{name}} в корзину",
     "addFavorite": "Добавить в избранное",
     "removeFavorite": "Убрать из избранного",
+    "unitPrice": "{{price}} сом / {{unit}}",
+    "totalPrice": "Итого: {{price}} сом",
+    "sku": "Артикул",
+    "variantGroups": {
+      "size": "Размер",
+      "diameter": "Диаметр",
+      "volume": "Объём",
+      "power": "Мощность"
+    },
     "items": {
       "vaillantGasBoiler": {
         "name": "Газовый котел",

@@ -220,7 +220,7 @@ export function Header() {
             className="h-12 w-full rounded-md border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#FF4F00] focus:bg-white dark:border-zinc-700 dark:bg-zinc-900/75 dark:text-white dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
             onChange={(event) => handleQueryChange(event.target.value)}
             onFocus={() => setSearchOpen(query.length >= 2)}
-            placeholder="Поиск отопительного оборудования..."
+            placeholder={t("header.searchPlaceholder")}
             value={query}
           />
           {searchOpen && suggestions.length > 0 && (
@@ -292,7 +292,7 @@ export function Header() {
                 className="h-12 w-full rounded-md border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#FF4F00] dark:border-zinc-700 dark:bg-zinc-900/75 dark:text-white dark:placeholder:text-zinc-500"
                 onChange={(event) => handleQueryChange(event.target.value)}
                 onFocus={() => setSearchOpen(query.length >= 2)}
-                placeholder="Поиск отопительного оборудования..."
+                placeholder={t("header.searchPlaceholder")}
                 value={query}
               />
             </form>
