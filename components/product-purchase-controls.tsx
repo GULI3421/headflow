@@ -38,7 +38,7 @@ export function VariantSelector({
           return (
             <button
               aria-pressed={selected}
-              className={`min-h-8 max-w-full rounded-md border px-2.5 py-1 text-xs font-bold transition ${
+              className={`min-h-8 max-w-full whitespace-normal break-words rounded-md border px-2.5 py-1 text-left text-xs font-bold transition ${
                 selected
                   ? "border-[#FF4F00] bg-[#FF4F00] text-white"
                   : "border-black/10 bg-white text-black/70 hover:border-[#FF4F00] dark:border-white/15 dark:bg-white/5 dark:text-white/75"
@@ -60,20 +60,22 @@ export function QuantityControl({
   quantity,
   maxQuantity,
   onChange,
+  compact = false,
   className = "",
 }: {
   quantity: number;
   maxQuantity?: number;
   onChange: (quantity: number) => void;
+  compact?: boolean;
   className?: string;
 }) {
   const atMaximum = maxQuantity !== undefined && quantity >= maxQuantity;
 
   return (
-    <div className={`inline-flex h-11 shrink-0 items-center rounded-md border border-black/10 bg-white dark:border-white/15 dark:bg-white/5 ${className}`}>
+    <div className={`inline-flex shrink-0 items-center rounded-md border border-black/10 bg-white dark:border-white/15 dark:bg-white/5 ${compact ? "h-9 lg:h-11" : "h-11"} ${className}`}>
       <button
         aria-label="Уменьшить количество"
-        className="grid size-9 place-items-center rounded-l-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10"
+        className={`grid ${compact ? "size-8 lg:size-9" : "size-9"} place-items-center rounded-l-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10`}
         disabled={quantity <= 1}
         onClick={() => onChange(Math.max(1, quantity - 1))}
         type="button"
@@ -85,7 +87,7 @@ export function QuantityControl({
       </output>
       <button
         aria-label="Увеличить количество"
-        className="grid size-9 place-items-center rounded-r-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10"
+        className={`grid ${compact ? "size-8 lg:size-9" : "size-9"} place-items-center rounded-r-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10`}
         disabled={atMaximum}
         onClick={() => onChange(Math.min(quantity + 1, maxQuantity ?? Number.POSITIVE_INFINITY))}
         type="button"

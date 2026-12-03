@@ -29,7 +29,7 @@ export type ProductDocument = {
   desc?: string | null;
   content?: string | null;
   text?: string | null;
-  specs?: string | string[] | null;
+  specs?: unknown;
   brand?: string | null;
   badgeKey?: "inStock" | "new" | null;
   energyClass?: string | null;

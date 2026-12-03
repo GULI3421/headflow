@@ -44,7 +44,7 @@ export default function RootLayout({
           }}
         />
         <NavigationShell />
-        <main>{children}</main>
+        <main className="bg-[#F7F7F4] pb-24 dark:bg-[#0F0F0F] lg:pb-0">{children}</main>
         <div>
           <Footer />
         </div>

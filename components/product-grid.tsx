@@ -64,19 +64,19 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 
   return (
     <motion.article
-      className="group relative flex min-w-[66%] snap-start flex-col overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm transition hover:border-[#FF4D00]/45 hover:shadow-[0_12px_36px_rgba(0,0,0,0.12)] dark:border-white/10 dark:bg-[#151515] md:min-w-0"
+      className="group relative flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm transition hover:border-[#FF4D00]/45 hover:shadow-[0_12px_36px_rgba(0,0,0,0.12)] dark:border-white/10 dark:bg-[#151515]"
       initial={{ opacity: 0, y: 18 }}
       transition={{ delay: index * 0.05 }}
       viewport={{ once: true, margin: "-80px" }}
       whileInView={{ opacity: 1, y: 0 }}
     >
       <Link
-        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-[#F0F0EC] dark:bg-[#1D1D1D]"
+        className="relative flex h-40 w-full items-center justify-center overflow-hidden bg-[#F0F0EC] dark:bg-[#1D1D1D] sm:h-44 lg:aspect-[4/3] lg:h-auto"
         href={`/product/${product.id}`}
       >
         <img
           alt={productName}
-          className="relative z-10 h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-[1.03]"
+          className="relative z-10 h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03] sm:p-4 lg:p-6"
           src={product.image}
         />
         {stockStatus && (
@@ -95,16 +95,16 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
       >
         <Heart className={favorited ? "fill-red-500 text-red-500" : "text-zinc-400 transition-colors hover:text-white"} size={19} aria-hidden />
       </button>
-      <div className="flex min-w-0 flex-1 flex-col p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-black/45 dark:text-white/45">{product.brand}</p>
+      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+        <p className="min-w-0 break-words text-xs font-semibold uppercase tracking-wide text-black/45 dark:text-white/45">{product.brand}</p>
         <Link href={`/product/${product.id}`}>
-          <h3 className="mt-2 line-clamp-2 min-h-12 text-lg font-bold leading-6 text-[#151515] transition-colors hover:text-[#FF4D00] dark:text-white dark:hover:text-[#FF4D00]">
+          <h3 className="mt-1.5 min-w-0 line-clamp-2 min-h-10 break-words text-base font-bold leading-5 text-[#151515] transition-colors hover:text-[#FF4D00] dark:text-white dark:hover:text-[#FF4D00] lg:mt-2 lg:min-h-12 lg:text-lg lg:leading-6">
             {productName}
           </h3>
         </Link>
-        <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-black/55 dark:text-white/55">{productDescription}</p>
+        <p className="mt-1.5 min-w-0 line-clamp-2 min-h-8 break-words text-xs leading-4 text-black/55 dark:text-white/55 lg:mt-2 lg:min-h-10 lg:text-sm lg:leading-5">{productDescription}</p>
         {variants.length > 0 && (
-          <div className="mt-4">
+          <div className="mt-3 lg:mt-4">
             <VariantSelector
               onSelect={selectVariant}
               selectedVariantId={selectedVariant?.id ?? ""}
@@ -117,9 +117,9 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
             {t("products.sku")}: {selectedVariant.sku}
           </p>
         )}
-        <div className="mt-auto flex min-h-[4.75rem] flex-col justify-end gap-1 pt-5">
+        <div className="mt-auto flex min-h-[4.25rem] flex-col justify-end gap-1 pt-3 lg:min-h-[4.75rem] lg:pt-5">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-[1.4rem] font-black leading-tight text-[#FF4D00]">
+            <span className="text-xl font-black leading-tight text-[#FF4D00] lg:text-[1.4rem]">
               {price.toLocaleString(currencyLocale)} сом
             </span>
             <span className="text-xs text-black/50 dark:text-white/50">/ {unit}</span>
@@ -133,15 +133,15 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
             {t("products.totalPrice", { price: (price * quantity).toLocaleString(currencyLocale) })}
           </p>
         </div>
-        <div className="mt-4 flex min-w-0 items-center gap-2">
+        <div className="mt-3 flex min-w-0 items-center gap-2 lg:mt-4">
           <QuantityControl
-            className="h-10"
+            compact
             maxQuantity={stock}
             onChange={setQuantity}
             quantity={quantity}
           />
           <button
-            className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF4D00] px-2 text-xs font-bold text-white transition-colors hover:bg-[#e64800] disabled:cursor-not-allowed disabled:bg-zinc-400 sm:gap-2 sm:text-sm"
+            className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF4D00] px-2 text-xs font-bold text-white transition-colors hover:bg-[#e64800] disabled:cursor-not-allowed disabled:bg-zinc-400 sm:gap-2 sm:text-sm lg:h-10"
             onClick={() => addItem(product, selectedVariant, quantity)}
             disabled={stockStatus?.key === "outOfStock"}
             aria-label={t("products.addToCartAria", { brand: product.brand, name: productName })}
@@ -164,7 +164,7 @@ export function ProductGrid({ products }: ProductGridProps) {
   }
 
   return (
-    <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 gap-4 pb-4 sm:grid-cols-2 lg:grid-cols-4">
       {products.map((product, index) => (
         <ProductCard index={index} key={`${product.id}-${index}`} product={product} />
       ))}

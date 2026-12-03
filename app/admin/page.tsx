@@ -155,6 +155,40 @@ function normalizeStringArray(value: unknown) {
     : [];
 }
 
+function normalizeSpecArray(value: unknown, group?: string): string[] {
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text) return [];
+    if (text.startsWith("[") || text.startsWith("{")) {
+      try {
+        return normalizeSpecArray(JSON.parse(text), group);
+      } catch {
+        // Keep legacy plain-text specifications readable if they resemble malformed JSON.
+      }
+    }
+
+    return text.split(/\n|,(?=\s*[^,:]+:\s*)/).map((item) => item.trim()).filter(Boolean);
+  }
+  if (Array.isArray(value)) return value.flatMap((item) => normalizeSpecArray(item, group));
+  if (typeof value !== "object" || value === null) return [];
+
+  const record = value as Record<string, unknown>;
+  const label = record.label ?? record.parameter ?? record.name ?? record.key;
+  const specValue = record.value;
+  if ((typeof label === "string" || typeof label === "number") && (typeof specValue === "string" || typeof specValue === "number")) {
+    const specGroup = typeof record.group === "string" ? record.group : group;
+    const unit = typeof record.unit === "string" ? record.unit : "";
+    return [`${specGroup ? `${specGroup} / ` : ""}${label}: ${specValue}${unit ? ` ${unit}` : ""}`];
+  }
+
+  return Object.entries(record).flatMap(([specGroup, entries]) => {
+    if (typeof entries === "string" || typeof entries === "number") {
+      return [`${group ? `${group} / ` : ""}${specGroup}: ${entries}`];
+    }
+    return normalizeSpecArray(entries, specGroup || group);
+  });
+}
+
 function isProductImageReference(imageId: string) {
   if (!imageId) return false;
   if (imageId.startsWith("/uploads/")) return true;
@@ -200,7 +234,7 @@ function productToForm(product: ProductDocument): ProductFormState {
         value: imageId,
         previewUrl: getProductImageUrl(imageId),
       })),
-    specs: normalizeStringArray(product.specs),
+    specs: normalizeSpecArray(product.specs),
     specKeyInput: "",
     specValueInput: "",
     documentation: {
@@ -776,7 +810,6 @@ export default function AdminPage() {
         subcategory: string;
         description: string;
         power_options: string | string[];
-        specs: unknown;
       } = {
         title_ru: form.title.trim(),
         price: form.price,
@@ -788,19 +821,7 @@ export default function AdminPage() {
         subcategory: form.subcategory.trim(),
         description: form.description.trim(),
         power_options: form.powerOptions,
-        specs: form.specs,
       };
-
-      let formattedSpecs = "";
-      if (formData.specs) {
-        if (typeof formData.specs === "string") {
-          formattedSpecs = formData.specs;
-        } else if (Array.isArray(formData.specs)) {
-          formattedSpecs = formData.specs.join(", ");
-        } else if (typeof formData.specs === "object") {
-          formattedSpecs = JSON.stringify(formData.specs);
-        }
-      }
 
       const productPayload = {
         title_ru: formData.title_ru,
@@ -845,21 +866,15 @@ export default function AdminPage() {
           ? formData.power_options.split(",").map((item: string) => item.trim()).filter(Boolean)
           : (Array.isArray(formData.power_options) ? formData.power_options : []),
 
-        specs: String(formattedSpecs || "").slice(0, 65535),
+        specs: form.specs,
       };
 
       if (editingProduct) {
-        const updatedProduct = await updateProduct(editingProduct.id, {
-          ...productPayload,
-          specs: String(formattedSpecs || "").slice(0, 65535),
-        });
+        const updatedProduct = await updateProduct(editingProduct.id, productPayload);
 
         setProducts((value) => value.map((product) => (product.id === updatedProduct.id ? updatedProduct : product)));
       } else {
-        const createdProduct = await createProduct({
-          ...productPayload,
-          specs: String(formattedSpecs || "").slice(0, 65535),
-        });
+        const createdProduct = await createProduct(productPayload);
 
         setProducts((value) => [createdProduct, ...value]);
       }
@@ -962,7 +977,7 @@ export default function AdminPage() {
 
   return (
     <main className="min-h-screen bg-[#F7F7F4] pt-32 text-[#151515] dark:bg-[#0F0F0F] dark:text-white">
-      <div className="container-shell pb-20">
+      <div className="container-shell min-w-0 pb-24">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-sm font-black uppercase tracking-[0.16em] text-[#FF4F00]">HeatFlow · управление</p>
@@ -1027,8 +1042,8 @@ export default function AdminPage() {
         {isOrdersPage && <AdminOrdersPanel onInventoryUpdated={loadProducts} />}
         {isCalculatorEstimatesPage && <AdminCalculatorEstimatesPanel />}
 
-        {isDashboard && <section className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {isDashboard && <section className="mt-8 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4">
             {([
               { key: "all", label: "Всего товаров", value: inventoryStats.total, icon: Package, accent: "text-[#FF4F00]", borderAccent: "border-l-[#FF4F00]", active: "bg-[#FF4F00]/[0.07]" },
               { key: "inStock", label: "В наличии", value: inventoryStats.inStock, icon: PackageCheck, accent: "text-green-600 dark:text-green-400", borderAccent: "border-l-green-500", active: "bg-green-500/[0.07]" },
@@ -1054,10 +1069,10 @@ export default function AdminPage() {
             ))}
           </div>
 
-          <div className="grid gap-4">
-            <section className="rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
+          <div className="grid min-w-0 gap-4">
+            <section className="min-w-0 rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
+              <div className="flex min-w-0 items-start justify-between gap-3">
+                <div className="min-w-0">
                   <h2 className="text-lg font-black">Требуют внимания</h2>
                   <p className="mt-1 text-xs text-black/50 dark:text-white/50">
                     Низкий остаток, нет фото или документов
@@ -1068,12 +1083,12 @@ export default function AdminPage() {
                 </span>
               </div>
               {attentionProducts.length > 0 ? (
-                <ul className="mt-3 divide-y divide-black/5 dark:divide-white/10">
+                <ul className="mt-3 min-w-0 divide-y divide-black/5 dark:divide-white/10">
                   {attentionProducts.slice(0, 5).map((product) => (
-                    <li className="flex items-center justify-between gap-3 py-3 first:pt-1" key={product.id}>
+                    <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1" key={product.id}>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold" title={productTitle(product)}>{productTitle(product)}</p>
-                        <p className="mt-1 text-xs leading-5 text-black/50 dark:text-white/50">
+                        <p className="min-w-0 truncate text-sm font-bold" title={productTitle(product)}>{productTitle(product)}</p>
+                        <p className="mt-1 line-clamp-1 text-xs leading-5 text-black/50 dark:text-white/50">
                           {getAttentionReasons(product).join(" · ")}
                         </p>
                       </div>
@@ -1099,7 +1114,7 @@ export default function AdminPage() {
               )}
             </section>
 
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
+            <section className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-wide text-black/45 dark:text-white/45">Прайс-лист</p>
                 {priceList ? (

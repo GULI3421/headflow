@@ -25,7 +25,7 @@ export function MobileQuickActions() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0F0F0F]/95 px-3 py-2 text-white shadow-2xl backdrop-blur md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0F0F0F]/95 px-3 py-2 text-white shadow-2xl backdrop-blur lg:hidden">
       <div className="grid grid-cols-4 gap-2">
         <Link className="flex h-[52px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-bold text-white/72 transition hover:bg-white/10 hover:text-white" href="/">
           <Home size={19} aria-hidden />

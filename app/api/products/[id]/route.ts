@@ -136,7 +136,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         fields[key] = data[key].filter((item): item is string => typeof item === "string");
       }
     }
-    if (typeof data.specs === "string" || Array.isArray(data.specs)) {
+    if (typeof data.specs === "string" || Array.isArray(data.specs) || (typeof data.specs === "object" && data.specs !== null)) {
       fields.specs = data.specs as Prisma.InputJsonValue;
     }
     if ("old_price" in data) {

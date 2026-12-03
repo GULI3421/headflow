@@ -67,10 +67,8 @@ const catalogItems: CatalogItem[] = [
 
 function SidebarItems({
   expanded,
-  onNavigate,
 }: {
   expanded: boolean;
-  onNavigate?: () => void;
 }) {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
@@ -122,7 +120,6 @@ function SidebarItems({
                 href={item.href}
                 onClick={() => {
                   setHoveredItem(null);
-                  onNavigate?.();
                 }}
               >
                 <Icon className="shrink-0 text-[#FF4F00]" size={22} strokeWidth={1.9} aria-hidden />
@@ -194,7 +191,6 @@ function SidebarItems({
                           }`}
                           href={subcategoryHref(item.category ?? "", subcategory)}
                           key={`${item.key}-subcategory-${index}-${subcategory}`}
-                          onClick={onNavigate}
                         >
                           {subcategoryLabel}
                         </Link>
@@ -214,7 +210,6 @@ function SidebarItems({
 export function SidebarCatalog() {
   const mounted = useClientMounted();
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { t } = useTranslation();
 
   if (!mounted) {
@@ -222,8 +217,7 @@ export function SidebarCatalog() {
   }
 
   return (
-    <>
-      <motion.aside
+    <motion.aside
         animate={{ width: isExpanded ? 280 : 70 }}
         className="sticky top-28 hidden h-[calc(100vh-7rem)] shrink-0 overflow-hidden border-r border-black/10 bg-white px-2 py-4 text-[#151515] shadow-2xl shadow-black/10 dark:border-white/5 dark:bg-[#111111] dark:text-white lg:block"
         initial={false}
@@ -255,56 +249,6 @@ export function SidebarCatalog() {
         <div className="max-h-[calc(100vh-140px)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
           <SidebarItems expanded={isExpanded} />
         </div>
-      </motion.aside>
-
-      <button
-        className="fixed bottom-24 left-4 z-[998] grid size-12 place-items-center rounded-md bg-[#FF4D00] text-white shadow-[0_0_24px_rgba(255,77,0,0.28)] lg:hidden"
-        onClick={() => setIsMobileOpen(true)}
-        aria-label={t("sidebar.open")}
-      >
-        <Menu size={22} aria-hidden />
-      </button>
-
-      <AnimatePresence>
-        {isMobileOpen && (
-          <>
-            <motion.button
-              animate={{ opacity: 1 }}
-              className="fixed inset-0 z-[998] bg-black/65 backdrop-blur-sm lg:hidden"
-              exit={{ opacity: 0 }}
-              initial={{ opacity: 0 }}
-              onClick={() => setIsMobileOpen(false)}
-              aria-label={t("sidebar.close")}
-            />
-            <motion.aside
-              animate={{ x: 0 }}
-              className="fixed bottom-0 left-0 top-0 z-[999] w-[min(86vw,320px)] border-r border-black/10 bg-white bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] p-4 text-[#151515] shadow-2xl dark:border-white/10 dark:bg-[#111111] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-white lg:hidden"
-              exit={{ x: "-100%" }}
-              initial={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 260, damping: 28 }}
-            >
-              <div className="mb-5 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[11px] font-black uppercase tracking-widest text-[#FF4F00]">
-                    {t("common.brand")}
-                  </p>
-                  <h2 className="mt-1 text-xl font-black text-[#151515] dark:text-white">{t("sidebar.catalog")}</h2>
-                </div>
-                <button
-                  className="grid size-10 place-items-center rounded-md bg-black/5 text-[#151515] dark:bg-white/5 dark:text-white"
-                  onClick={() => setIsMobileOpen(false)}
-                  aria-label={t("sidebar.close")}
-                >
-                  <X size={20} aria-hidden />
-                </button>
-              </div>
-              <div className="max-h-[calc(100vh-140px)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
-                <SidebarItems expanded onNavigate={() => setIsMobileOpen(false)} />
-              </div>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
-    </>
+    </motion.aside>
   );
 }
