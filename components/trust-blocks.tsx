@@ -55,7 +55,7 @@ export function TrustBlocks() {
   }
 
   return (
-    <section className="bg-white py-16 md:py-24" id="consultation">
+    <section className="bg-[#F7F7F4] py-16 text-[#151515] dark:bg-[#0F0F0F] dark:text-white md:py-24" id="consultation">
       <div className="container-shell grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div className="min-w-0">
           <p className="text-sm font-black uppercase text-[#FF4F00]">{t("proof.eyebrow")}</p>
@@ -64,36 +64,36 @@ export function TrustBlocks() {
           </h2>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <div className="rounded-md border border-black/10 bg-[#F5F5F5] p-5">
+            <div className="rounded-md border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-[#151515]">
               <MapPinned className="text-[#FF4F00]" size={28} aria-hidden />
               <h3 className="mt-4 text-xl font-black">{t("proof.installationMap")}</h3>
               <div className="mt-4 grid gap-3">
                 {installs.map((install) => (
                   <motion.div
-                    className="rounded-md bg-white p-3"
+                    className="rounded-md bg-[#F5F5F5] p-3 dark:bg-white/5"
                     key={install}
                     whileHover={{ x: 4 }}
                     transition={{ type: "spring", stiffness: 300, damping: 22 }}
                   >
                     <p className="font-black">{t(`proof.installs.${install}.city`)}</p>
-                    <p className="text-sm text-black/55">{t(`proof.installs.${install}.detail`)}</p>
+                    <p className="text-sm text-black/55 dark:text-white/55">{t(`proof.installs.${install}.detail`)}</p>
                   </motion.div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-md border border-black/10 bg-[#F5F5F5] p-5">
+            <div className="rounded-md border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-[#151515]">
               <Award className="text-[#FF4F00]" size={28} aria-hidden />
               <h3 className="mt-4 text-xl font-black">{t("proof.certificates")}</h3>
-              <p className="mt-3 text-sm leading-6 text-black/58">
+              <p className="mt-3 text-sm leading-6 text-black/58 dark:text-white/55">
                 {t("proof.certificatesText")}
               </p>
             </div>
 
-            <div className="rounded-md border border-black/10 bg-[#F5F5F5] p-5">
+            <div className="rounded-md border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-[#151515]">
               <ClipboardCheck className="text-[#FF4F00]" size={28} aria-hidden />
               <h3 className="mt-4 text-xl font-black">{t("proof.projectChecks")}</h3>
-              <p className="mt-3 text-sm leading-6 text-black/58">
+              <p className="mt-3 text-sm leading-6 text-black/58 dark:text-white/55">
                 {t("proof.projectChecksText")}
               </p>
             </div>

@@ -114,23 +114,20 @@ export const categories = [
     title: "Котлы",
     href: categoryHref("Котлы"),
     summary: "Газовые, электрические и твердотопливные котлы с подбором по реальной теплопотере объекта.",
-    image:
-      "https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=900&q=82",
+    image: "/assets/category-boilers.webp",
   },
   {
     i18nKey: "radiators",
     title: "Радиаторы",
     href: categoryHref("Радиаторы"),
     summary: "Панельные, вертикальные и дизайн-радиаторы с проверенной теплоотдачей и рабочим давлением.",
-    image:
-      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=900&q=82",
+    image: "/assets/heat.png",
   },
   {
     i18nKey: "underfloor",
     title: "Теплый пол",
     href: categoryHref("Теплый пол"),
     summary: "Коллекторы, трубы, терморегуляторы и комплектующие для полноценной системы теплого пола.",
-    image:
-      "https://images.unsplash.com/photo-1600585154363-67eb9e2e2099?auto=format&fit=crop&w=900&q=82",
+    image: "/assets/underfloor-manifold.jpg",
   },
 ];

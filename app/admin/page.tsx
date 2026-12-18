@@ -43,6 +43,7 @@ type ProductPdfForm = { url: string; fileName: string; file: File | null };
 
 type ProductFormState = {
   title: string;
+  unit: string;
   price: string;
   old_price: string;
   stock: string;
@@ -63,6 +64,7 @@ type ProductFormState = {
 };
 
 type AdminUser = { email: string };
+type InventorySummary = { id: string; title: string; remaining: number; initial: number; sold: number; variants: { label: string; remaining: number; initial: number; sold: number }[] };
 
 const boilerPowerOptions = [
   "4 кВт",
@@ -95,6 +97,7 @@ const boilerPowerOptions = [
 function createEmptyForm(): ProductFormState {
   return {
     title: "",
+    unit: "шт",
     price: "",
     old_price: "",
     stock: "0",
@@ -199,6 +202,7 @@ function isProductImageReference(imageId: string) {
 function productToForm(product: ProductDocument): ProductFormState {
   return {
     title: productTitle(product),
+    unit: product.unit || "шт",
     price: String(product.price ?? ""),
     old_price: String(product.oldPrice ?? product.old_price ?? ""),
     stock: String(product.stockQuantity ?? product.stock ?? 0),
@@ -296,6 +300,7 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState("");
 
   const [products, setProducts] = useState<ProductDocument[]>([]);
+  const [inventorySummary, setInventorySummary] = useState<InventorySummary[]>([]);
   const [productsLoading, setProductsLoading] = useState(false);
   const [productsError, setProductsError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -390,7 +395,15 @@ export default function AdminPage() {
     if (!mounted || !user) return;
     loadProducts();
     loadPriceList();
-  }, [mounted, user]);
+    void fetch("/api/admin/inventory-summary", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) throw new Error("Не удалось загрузить сводку остатков.");
+      const data = await response.json() as { products: InventorySummary[] };
+      setInventorySummary(data.products);
+    }).catch((error: unknown) => {
+      console.error("Не удалось загрузить сводку остатков", error);
+      setInventorySummary([]);
+    });
+  }, [mounted, pathname, user]);
 
   useEffect(() => {
     if (!mounted || pathname !== "/admin" || !window.location.hash) return;
@@ -825,6 +838,7 @@ export default function AdminPage() {
 
       const productPayload = {
         title_ru: formData.title_ru,
+        unit: form.unit.trim() || "шт",
         price: Number(formData.price),
         oldPrice: form.old_price && form.old_price.trim() !== "" ? Number(form.old_price) : null,
         old_price: form.old_price && form.old_price.trim() !== "" ? Number(form.old_price) : null,
@@ -1046,8 +1060,8 @@ export default function AdminPage() {
           <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4">
             {([
               { key: "all", label: "Всего товаров", value: inventoryStats.total, icon: Package, accent: "text-[#FF4F00]", borderAccent: "border-l-[#FF4F00]", active: "bg-[#FF4F00]/[0.07]" },
-              { key: "inStock", label: "В наличии", value: inventoryStats.inStock, icon: PackageCheck, accent: "text-green-600 dark:text-green-400", borderAccent: "border-l-green-500", active: "bg-green-500/[0.07]" },
-              { key: "lowStock", label: "Мало остатков", value: inventoryStats.lowStock, icon: AlertTriangle, accent: "text-orange-600 dark:text-orange-400", borderAccent: "border-l-orange-500", active: "bg-orange-500/[0.07]" },
+              { key: "inStock", label: "Достаточный запас", value: inventoryStats.inStock, icon: PackageCheck, accent: "text-green-600 dark:text-green-400", borderAccent: "border-l-green-500", active: "bg-green-500/[0.07]" },
+              { key: "lowStock", label: "Заканчиваются", value: inventoryStats.lowStock, icon: AlertTriangle, accent: "text-orange-600 dark:text-orange-400", borderAccent: "border-l-orange-500", active: "bg-orange-500/[0.07]" },
               { key: "outOfStock", label: "Нет в наличии", value: inventoryStats.outOfStock, icon: PackageX, accent: "text-red-600 dark:text-red-400", borderAccent: "border-l-red-500", active: "bg-red-500/[0.07]" },
             ] as const).map(({ key, label, value, icon: MetricIcon, accent, borderAccent, active }) => (
               <button
@@ -1063,10 +1077,17 @@ export default function AdminPage() {
                 </span>
                 <span className="mt-4 block text-3xl font-black text-[#151515] dark:text-white">{productsLoading ? "—" : value}</span>
                 <span className="mt-1 block text-xs font-medium text-black/40 dark:text-white/40">
-                  {key === "all" ? "Сбросить фильтр наличия" : "Показать в таблице"}
+                  {key === "all" ? "Все товары в каталоге" : key === "inStock" ? `Осталось больше ${LOW_STOCK_THRESHOLD} шт. · открыть список` : key === "lowStock" ? `Осталось от 1 до ${LOW_STOCK_THRESHOLD} шт. · открыть список` : "Остаток равен 0 · открыть список"}
                 </span>
               </button>
             ))}
+            <div className="col-span-2 rounded-xl border border-black/10 border-l-4 border-l-[#FF4F00] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
+              <p className="text-sm font-bold text-black/60 dark:text-white/60">Остаток на складе · осталось / было изначально</p>
+              <p className="mt-2 text-3xl font-black text-[#151515] dark:text-white">
+                {productsLoading || inventorySummary.length === 0 && products.length > 0 ? "—" : `${inventorySummary.reduce((sum, item) => sum + item.remaining, 0)} / ${inventorySummary.reduce((sum, item) => sum + item.initial, 0)} шт.`}
+              </p>
+              <p className="mt-1 text-xs font-medium text-black/45 dark:text-white/45">Разница показывает, сколько единиц выбыло из первоначального запаса.</p>
+            </div>
           </div>
 
           <div className="grid min-w-0 gap-4">
@@ -1075,7 +1096,7 @@ export default function AdminPage() {
                 <div className="min-w-0">
                   <h2 className="text-lg font-black">Требуют внимания</h2>
                   <p className="mt-1 text-xs text-black/50 dark:text-white/50">
-                    Низкий остаток, нет фото или документов
+                    Здесь товары, которым нужно пополнить запас или добавить фото и документы.
                   </p>
                 </div>
                 <span className="rounded-full bg-orange-500/10 px-2.5 py-1 text-xs font-bold text-orange-600 dark:text-orange-400">
@@ -1088,8 +1109,14 @@ export default function AdminPage() {
                     <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1" key={product.id}>
                       <div className="min-w-0">
                         <p className="min-w-0 truncate text-sm font-bold" title={productTitle(product)}>{productTitle(product)}</p>
-                        <p className="mt-1 line-clamp-1 text-xs leading-5 text-black/50 dark:text-white/50">
-                          {getAttentionReasons(product).join(" · ")}
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-black/50 dark:text-white/50">
+                          {(() => {
+                            const summary = inventorySummary.find((item) => item.id === product.id);
+                            const details = summary
+                              ? `Осталось: ${summary.remaining} шт. · Было изначально: ${summary.initial} шт. · Списано: ${summary.sold} шт.`
+                              : `Осталось: ${productStock(product)} шт. · ${product.initialStock == null ? "Изначальный остаток рассчитывается" : `Было изначально: ${product.initialStock} шт.`}`;
+                            return `${details} · ${getAttentionReasons(product).map((reason) => reason === "Нет в наличии" ? "Нет на складе" : reason === "Мало остатка" ? "Малый запас" : reason).join(" · ")}`;
+                          })()}
                         </p>
                       </div>
                       <button
@@ -1097,14 +1124,14 @@ export default function AdminPage() {
                         onClick={() => openEditModal(product)}
                         type="button"
                       >
-                        Редактировать
+                        Исправить товар
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="mt-4 rounded-lg bg-green-500/[0.07] px-3 py-2 text-sm font-medium text-green-700 dark:text-green-300">
-                  {productsLoading ? "Загрузка списка товаров…" : "Нет товаров, требующих внимания."}
+                  {productsLoading ? "Загружаем товары…" : "Всё заполнено: товары не требуют внимания."}
                 </p>
               )}
               {attentionProducts.length > 5 && (
@@ -1136,6 +1163,27 @@ export default function AdminPage() {
               </a>
             </section>
           </div>
+        </section>}
+
+        {isDashboard && <section className="mt-5 rounded-xl border border-black/10 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div><h2 className="text-lg font-black">Остатки по товарам</h2><p className="mt-1 text-xs text-black/50 dark:text-white/50">Сравнение текущего количества с первоначальным запасом. Для вариантов показаны отдельные строки.</p></div>
+            <div className="flex flex-wrap gap-4"><Link className="text-sm font-bold text-[#FF4F00] hover:underline" href="/admin/products?stock=lowStock">Показать товары, которые заканчиваются</Link><Link className="text-sm font-bold text-[#FF4F00] hover:underline" href="/admin/products">Открыть каталог</Link></div>
+          </div>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[1120px] text-left text-sm">
+              <thead className="text-xs font-bold text-black/50 dark:text-white/50"><tr><th className="px-3 py-2">Категория</th><th className="px-3 py-2">Наименование</th><th className="px-3 py-2">Ед. изм.</th><th className="px-3 py-2">Цена</th><th className="px-3 py-2">Было изначально</th><th className="px-3 py-2">Списано</th><th className="px-3 py-2">Осталось</th><th className="px-3 py-2">Статус</th></tr></thead>
+              <tbody className="divide-y divide-black/5 dark:divide-white/10">{products.map((product) => {
+                const summary = inventorySummary.find((item) => item.id === product.id);
+                const remaining = summary?.remaining ?? productStock(product);
+                const initial = summary?.initial ?? Math.max(remaining, Number(product.initialStock ?? remaining));
+                const status = getStockStatus(remaining);
+                const unit = product.unit || product.variants?.[0]?.unit || "шт";
+                return <tr key={product.id}><td className="px-3 py-3">{product.category}</td><td className="max-w-[300px] truncate px-3 py-3 font-bold" title={productTitle(product)}>{productTitle(product)}</td><td className="px-3 py-3">{unit}</td><td className="whitespace-nowrap px-3 py-3">{formatMoney(product.price)}</td><td className="px-3 py-3">{initial} {unit}</td><td className="px-3 py-3">{summary?.sold ?? Math.max(0, initial - remaining)} {unit}</td><td className="px-3 py-3 font-bold">{remaining} {unit}</td><td className="px-3 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${status.className}`}>{remaining === 0 ? "Нет в наличии" : remaining <= LOW_STOCK_THRESHOLD ? "Заканчивается" : "В наличии"}</span></td></tr>;
+              })}</tbody>
+            </table>
+          </div>
+          {!productsLoading && products.length === 0 && <p className="py-3 text-sm text-black/50 dark:text-white/50">Товаров пока нет.</p>}
         </section>}
 
         {isDashboard && (
@@ -1199,27 +1247,31 @@ export default function AdminPage() {
               >
                 <option value="all">Любой остаток</option>
                 <option value="inStock">В наличии</option>
-                <option value="lowStock">Мало остатков (1–3)</option>
+                <option value="lowStock">Заканчиваются (1–3 шт.)</option>
                 <option value="outOfStock">Нет в наличии</option>
               </select>
             </label>
             <p className="whitespace-nowrap pb-3 text-sm font-medium text-black/65 dark:text-white/70">Найдено: <span className="font-black text-black dark:text-white">{filteredProducts.length}</span></p>
           </div>
           <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
-          <table className="w-full min-w-[1160px] table-fixed border-collapse text-left">
+          <table className="w-full min-w-[1500px] table-fixed border-collapse text-left">
             <thead className="bg-black/[0.03] text-xs font-bold uppercase tracking-wide text-black/45 dark:bg-white/[0.04] dark:text-white/45">
               <tr>
-                <th className="w-[28%] px-5 py-4 text-left">Товар</th>
-                <th className="w-[15%] px-5 py-4 text-left">Категория</th>
-                <th className="w-[14%] px-5 py-4 text-left">Цена</th>
-                <th className="w-[19%] px-5 py-4 text-left">Наличие</th>
-                <th className="w-[24%] px-5 py-4 text-right">Действия</th>
+                <th className="w-[7%] px-4 py-4">Категория</th>
+                <th className="w-[21%] px-4 py-4">Наименование</th>
+                <th className="w-[7%] px-4 py-4">Ед. изм.</th>
+                <th className="w-[9%] px-4 py-4">Цена</th>
+                <th className="w-[10%] px-4 py-4">Было изначально</th>
+                <th className="w-[9%] px-4 py-4">Списано</th>
+                <th className="w-[9%] px-4 py-4">Осталось</th>
+                <th className="w-[11%] px-4 py-4">Статус</th>
+                <th className="w-[17%] px-4 py-4 text-right">Действия</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/10 dark:divide-white/10">
               {productsLoading && (
                 <tr>
-                  <td className="px-5 py-8 text-center" colSpan={5}>
+                  <td className="px-5 py-8 text-center" colSpan={9}>
                     <Loader2 className="mx-auto animate-spin text-[#FF4F00]" size={28} aria-hidden />
                   </td>
                 </tr>
@@ -1227,7 +1279,8 @@ export default function AdminPage() {
               {!productsLoading &&
                 filteredProducts.map((product) => (
                   <tr className="transition hover:bg-black/[0.025] dark:hover:bg-white/[0.04]" key={product.id}>
-                    <td className="px-5 py-4 align-middle">
+                    <td className="px-4 py-4 align-middle text-sm">{product.category}</td>
+                    <td className="px-4 py-4 align-middle">
                       <div className="flex min-w-0 items-center gap-3">
                       <div className="relative size-16 shrink-0 overflow-hidden rounded-md border border-black/10 bg-black/5 dark:border-white/10 dark:bg-white/5">
                         <Image
@@ -1242,9 +1295,21 @@ export default function AdminPage() {
                       <p className="min-w-0 break-words font-black">{productTitle(product)}</p>
                       </div>
                     </td>
-                    <td className="px-5 py-4 align-middle text-sm text-black/65 dark:text-white/65"><span className="break-words font-semibold">{product.category}</span>{product.subcategory && <span className="mt-1 block break-words text-xs text-black/55 dark:text-white/55">{product.subcategory}</span>}</td>
-                    <td className="px-5 py-4 align-middle"><span className="whitespace-nowrap font-bold">{formatMoney(product.price)}</span>{Number(product.oldPrice ?? product.old_price ?? 0) > Number(product.price) && <span className="mt-1 block whitespace-nowrap text-sm text-black/55 line-through dark:text-white/55">{formatMoney(Number(product.oldPrice ?? product.old_price))}</span>}</td>
-                    <td className="px-5 py-4 align-middle">{(() => { const stock = Number(product.stockQuantity ?? product.stock ?? 0); const status = getStockStatus(stock); return <span className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-xs font-bold leading-tight ${status.className}`}>{status.label}</span>; })()}</td>
+                    {(() => {
+                      const summary = inventorySummary.find((item) => item.id === product.id);
+                      const remaining = summary?.remaining ?? productStock(product);
+                      const initial = summary?.initial ?? Math.max(remaining, Number(product.initialStock ?? remaining));
+                      const unit = product.unit || product.variants?.[0]?.unit || "шт";
+                      const status = getStockStatus(remaining);
+                      return <>
+                        <td className="px-4 py-4">{unit}</td>
+                        <td className="px-4 py-4"><span className="whitespace-nowrap font-bold">{formatMoney(product.price)}</span>{Number(product.oldPrice ?? product.old_price ?? 0) > Number(product.price) && <span className="mt-1 block whitespace-nowrap text-sm text-black/55 line-through dark:text-white/55">{formatMoney(Number(product.oldPrice ?? product.old_price))}</span>}</td>
+                        <td className="px-4 py-4">{initial} {unit}</td>
+                        <td className="px-4 py-4">{summary?.sold ?? Math.max(0, initial - remaining)} {unit}</td>
+                        <td className="px-4 py-4 font-bold">{remaining} {unit}</td>
+                        <td className="px-4 py-4"><span className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-xs font-bold leading-tight ${status.className}`}>{remaining === 0 ? "Нет в наличии" : remaining <= LOW_STOCK_THRESHOLD ? "Заканчивается" : "В наличии"}</span></td>
+                      </>;
+                    })()}
                     <td className="px-5 py-4 align-middle">
                       <div className="flex flex-nowrap justify-end gap-2">
                         <button
@@ -1273,7 +1338,7 @@ export default function AdminPage() {
                 ))}
               {!productsLoading && filteredProducts.length === 0 && (
                 <tr>
-                  <td className="px-5 py-10 text-center text-sm text-black/50 dark:text-white/50" colSpan={5}>
+                  <td className="px-5 py-10 text-center text-sm text-black/50 dark:text-white/50" colSpan={9}>
                     {products.length === 0 ? "В каталоге пока нет товаров." : "По заданным условиям ничего не найдено."}
                   </td>
                 </tr>
@@ -1322,6 +1387,10 @@ export default function AdminPage() {
                   placeholder="Например, настенный котёл Navien"
                   value={form.title}
                 />
+              </label>
+              <label className="grid gap-2 text-sm font-bold">
+                Единица измерения
+                <input className="h-12 rounded-md border border-black/10 bg-black/5 px-4 font-normal outline-none focus:border-[#FF4F00] dark:border-white/10 dark:bg-white/5" maxLength={24} onChange={(event) => setForm((value) => ({ ...value, unit: event.target.value }))} placeholder="шт, м, комплект" value={form.unit} />
               </label>
               <div className="grid gap-3 rounded-lg border border-black/10 p-4 dark:border-white/10 md:col-span-2 md:grid-cols-2">
                 <div className="md:col-span-2"><h3 className="font-black">Цена и скидка</h3><p className="mt-1 text-xs text-black/50 dark:text-white/50">При изменении цены прежняя автоматически станет старой, её можно изменить вручную.</p></div>

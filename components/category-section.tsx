@@ -17,7 +17,7 @@ export function CategorySection() {
   }
 
   return (
-    <section className="bg-[#F5F5F5] py-16 md:py-24">
+    <section className="bg-[#F7F7F4] py-16 text-[#151515] dark:bg-[#0F0F0F] dark:text-white md:py-24">
       <div className="container-shell">
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
@@ -26,7 +26,7 @@ export function CategorySection() {
               {t("heatingCategories.title")}
             </h2>
           </div>
-          <p className="max-w-xl text-sm leading-6 text-black/58 md:text-base">
+          <p className="max-w-xl text-sm leading-6 text-black/58 dark:text-white/55 md:text-base">
             {t("heatingCategories.description")}
           </p>
         </div>
@@ -34,7 +34,7 @@ export function CategorySection() {
         <div className="grid gap-4 md:grid-cols-3">
           {categories.map((category) => (
             <Link
-              className="group overflow-hidden rounded-md border border-black/10 bg-white"
+              className="group overflow-hidden rounded-md border border-black/10 bg-white dark:border-white/10 dark:bg-[#151515]"
               href={category.href}
               key={category.href}
             >
@@ -52,7 +52,7 @@ export function CategorySection() {
                   <h3 className="text-2xl font-black">
                     {t(`heatingCategories.items.${category.i18nKey}.title`)}
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-black/55">
+                  <p className="mt-2 text-sm leading-6 text-black/55 dark:text-white/55">
                     {t(`heatingCategories.items.${category.i18nKey}.summary`)}
                   </p>
                 </div>

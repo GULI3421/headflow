@@ -12,6 +12,7 @@ const productCardSelect = {
   title_ky: true,
   title_en: true,
   price: true,
+  unit: true,
   old_price: true,
   oldPrice: true,
   stock: true,
@@ -71,6 +72,7 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     title_ru: title,
     price,
     category,
+    unit: typeof value.unit === "string" && value.unit.trim() ? value.unit.trim() : "шт",
     image_id: stringArray(value.image_id ?? value.images),
     power_options: stringArray(value.power_options),
   };
@@ -85,6 +87,7 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     if (!Number.isInteger(stock) || stock < 0) throw new InvalidProductError("Stock must be a non-negative whole number.");
     data.stockQuantity = stock;
     data.stock = stock;
+    data.initialStock = stock;
   }
   const oldPriceValue = value.oldPrice !== undefined ? value.oldPrice : value.old_price;
   if (oldPriceValue === null || oldPriceValue === "") {
@@ -109,14 +112,14 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
       if (!power || !Number.isFinite(price) || price < 0 || (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice < 0)) || !Number.isInteger(stockQuantity) || stockQuantity < 0) {
         throw new InvalidProductError("Each power option needs a name, valid price, and whole non-negative stock.");
       }
-      return { power, price, oldPrice, stockQuantity };
+      return { power, price, oldPrice, stockQuantity, initialStock: stockQuantity };
     });
     data.powerVariants = variants as Prisma.InputJsonValue;
   }
   if ("variants" in value) {
     try {
       const variants = parseProductVariants(value.variants);
-      data.variants = variants as Prisma.InputJsonValue;
+      data.variants = variants.map((variant) => ({ ...variant, initialStock: variant.stock ?? 0 })) as Prisma.InputJsonValue;
       if (variants.length > 0 && variants.every((variant) => variant.stock !== undefined)) {
         const totalStock = variants.reduce((total, variant) => total + (variant.stock ?? 0), 0);
         data.stock = totalStock;
@@ -131,6 +134,7 @@ function productData(value: unknown): Prisma.ProductUncheckedCreateInput {
     if (!Number.isInteger(stock) || stock < 0) throw new InvalidProductError("Stock must be a non-negative whole number.");
     data.stock = stock;
   }
+  if (data.stockQuantity !== undefined) data.initialStock = data.stockQuantity;
 
   const imageUrl = value.imageUrl;
   if (imageUrl !== undefined) {
@@ -270,7 +274,7 @@ export async function POST(request: Request) {
     if (error instanceof Prisma.PrismaClientValidationError) {
       const unknownField = error.message.match(/Unknown argument [`'\"]([^`'\"]+)[`'\"]/i)?.[1];
       const schemaFields = new Set([
-        "oldPrice", "stockQuantity", "variants", "powerVariants", "imageUrl", "specs",
+        "oldPrice", "stockQuantity", "initialStock", "unit", "variants", "powerVariants", "imageUrl", "specs",
         "old_price", "image_id", "power_options", "certificateUrl", "certificateFileName",
         "passportUrl", "passportFileName",
       ]);

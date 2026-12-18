@@ -12,6 +12,8 @@ export type ProductDocument = {
   stock?: number;
   oldPrice?: number | null;
   stockQuantity?: number;
+  initialStock?: number | null;
+  unit?: string | null;
   variants?: ProductVariant[] | null;
   unit?: string;
   sku?: string;
@@ -178,7 +180,7 @@ export function mapProduct(product: ProductDocument, language: string): Product 
     oldPrice: product.oldPrice ?? product.old_price ?? null,
     stockQuantity: product.stockQuantity ?? product.stock ?? 0,
     variants,
-    unit: "шт",
+    unit: product.unit || "шт",
     powerVariants: product.powerVariants ?? [],
     image: imageUrl,
     badgeKey: product.badgeKey ?? "inStock",

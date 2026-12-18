@@ -66,6 +66,8 @@ model Product {
   stock          Int      @default(0)
   oldPrice       Float?
   stockQuantity  Int      @default(0)
+  initialStock   Int?
+  unit           String?  @default("шт")
   variants       Json?
   powerVariants  Json?
   image_id       String[] @default([])
