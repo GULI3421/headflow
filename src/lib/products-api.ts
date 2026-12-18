@@ -15,7 +15,6 @@ export type ProductDocument = {
   initialStock?: number | null;
   unit?: string | null;
   variants?: ProductVariant[] | null;
-  unit?: string;
   sku?: string;
   powerVariants?: { power: string; price: number; oldPrice?: number | null; stockQuantity: number }[] | null;
   image_id: string[];
