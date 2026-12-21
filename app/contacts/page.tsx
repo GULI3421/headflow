@@ -163,19 +163,18 @@ export default function ContactsPage() {
             </motion.a>
 
             <motion.article
-              className="rounded-2xl border border-gray-200 bg-gray-100 p-6 shadow-xl shadow-black/5 backdrop-blur transition hover:border-[#FF4D00]/50 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:shadow-black/20 dark:hover:border-[#FF4F00]/50 dark:hover:bg-white/[0.08]"
+              className="rounded-2xl border border-gray-200 bg-gray-100 p-4 shadow-xl shadow-black/5 backdrop-blur transition hover:border-[#FF4D00]/50 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:shadow-black/20 dark:hover:border-[#FF4F00]/50 dark:hover:bg-white/[0.08] sm:p-6"
               transition={{ type: "spring", stiffness: 260, damping: 22 }}
               variants={fadeIn}
               whileHover={{ y: -4 }}
             >
-              <div className="flex items-center gap-3">
-                <div className="grid size-12 place-items-center rounded-md border border-gray-200 bg-white text-[#FF4D00] dark:border-white/10 dark:bg-white/5 dark:text-[#FF4F00]">
+              <div className="flex items-start gap-3">
+                <div className="grid size-12 shrink-0 place-items-center rounded-md border border-gray-200 bg-white text-[#FF4D00] dark:border-white/10 dark:bg-white/5 dark:text-[#FF4F00]">
                   <MapPin size={24} aria-hidden />
-                  
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-black uppercase text-[#FF4F00]">{t("contacts.address")}</p>
-                  <h2 className="text-xl font-black text-slate-900 dark:text-white">{t("contacts.addressValue")}</h2>
+                  <h2 className="mt-1 text-xl font-black text-slate-900 dark:text-white">{t("contacts.addressValue")}</h2>
                 </div>
               </div>
             </motion.article>
@@ -189,16 +188,14 @@ export default function ContactsPage() {
             viewport={{ once: true, amount: 0.2 }}
             whileInView="visible"
           >
-            <div className="relative z-0 isolate h-full min-h-[450px] w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 shadow-xl shadow-black/5 dark:border-white/10 dark:bg-white/5 dark:shadow-black/20">
+            <div className="relative z-0 isolate w-full max-w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 shadow-xl shadow-black/5 dark:border-white/10 dark:bg-white/5 dark:shadow-black/20">
               <iframe
                 allowFullScreen
-                className="relative z-0 h-full min-h-[450px] w-full rounded-2xl border-0"
-                loading="lazy"
+                className="block h-[240px] w-full border-0 sm:h-[320px]"
+                loading="eager"
                 referrerPolicy="no-referrer-when-downgrade"
                 src={mapEmbedUrl}
                 title={t("contacts.mapTitle")}
-                width="100%"
-                height="100%"
               />
             </div>
 

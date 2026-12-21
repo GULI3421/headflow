@@ -15,12 +15,65 @@
     "calculator": "Калькулятор",
     "city": "Бишкек",
     "cart": "Корзина",
+    "login": "Войти",
+    "profile": "Личный кабинет",
+    "logout": "Выйти",
+    "register": "Регистрация",
+    "accountMenu": "Меню аккаунта",
+    "accountLoadFailed": "Не удалось проверить вход.",
+    "retry": "Повторить",
+    "logoutFailed": "Не удалось выйти. Попробуйте ещё раз.",
     "orders": "Заказы",
     "openMenu": "Открыть меню",
     "about": "О нас",
     "contacts": "Контакты",
     "downloadPrice": "Скачать прайс",
     "language": "Язык"
+  },
+  "authPage": {
+    "loginTitle": "Вход",
+    "loginDescription": "Войдите, чтобы просматривать свои заказы и сметы.",
+    "registerTitle": "Создать аккаунт",
+    "registerDescription": "Сохраните заказы и сметы в личном кабинете.",
+    "name": "Имя",
+    "email": "Email",
+    "phone": "Телефон (необязательно)",
+    "password": "Пароль",
+    "loginSubmit": "Войти",
+    "registerSubmit": "Зарегистрироваться",
+    "switchToRegister": "Нет аккаунта?",
+    "switchToLogin": "Уже зарегистрированы?",
+    "registerLink": "Создать аккаунт",
+    "loginLink": "Войти",
+    "emailExists": "Аккаунт с таким email уже существует.",
+    "invalidCredentials": "Неверный email или пароль.",
+    "validationError": "Проверьте введённые данные.",
+    "requestError": "Не удалось выполнить запрос. Попробуйте ещё раз."
+  },
+  "accountPage": {
+    "title": "Личный кабинет",
+    "description": "Ваши заказы и сметы, отправленные после входа в аккаунт.",
+    "profile": "Профиль",
+    "createdAt": "Дата регистрации",
+    "phone": "Телефон",
+    "phoneNotSet": "Не указан",
+    "orders": "Мои заказы",
+    "estimates": "Мои сметы",
+    "emptyOrders": "Пока нет заказов, оформленных после входа в аккаунт.",
+    "emptyEstimates": "Пока нет смет, отправленных после входа в аккаунт.",
+    "loading": "Загружаем личный кабинет...",
+    "loadError": "Не удалось загрузить личный кабинет.",
+    "orderNumber": "Заказ",
+    "estimateNumber": "Смета",
+    "date": "Дата",
+    "amount": "Сумма",
+    "status": "Статус",
+    "statusNew": "Новый",
+    "statusInProgress": "В работе",
+    "statusCompleted": "Завершён",
+    "statusCancelled": "Отменён",
+    "backToCatalog": "Перейти в каталог",
+    "openCalculator": "Открыть калькулятор"
   },
   "calculatorPage": {
     "eyebrow": "Инженерный калькулятор",
@@ -297,7 +350,7 @@
       "success": "Заявка успешно отправлена! Мы свяжемся с вами.",
       "error": "Не удалось отправить заявку. Попробуйте еще раз."
     },
-    "mapTitle": "Карта 2GIS"
+    "mapTitle": "Карта"
   },
   "hero": {
     "eyebrow": "Инженерные системы отопления от экспертов",
@@ -341,7 +394,7 @@
   "catalog": {
     "eyebrow": "Каталог",
     "title": "Оборудование для отопления",
-    "description": "Подбирайте товары по категориям и подкатегориям из прайс-листа. Фильтры синхронизированы с MongoDB.",
+    "description": "Подбирайте товары по категориям и подкатегориям из прайс-листа.",
     "all": "Все",
     "searchLabel": "Поиск",
     "boilerSubcategoryLabel": "{{subcategory}} котлы",
@@ -441,7 +494,8 @@
   "mobileNav": {
     "home": "Главная",
     "catalog": "Каталог",
-    "cart": "Корзина"
+    "cart": "Корзина",
+    "account": "Профиль"
   },
   "footer": {
     "description": "Профессиональное отопительное оборудование в Бишкеке. Работаем на рынке более 10 лет.",

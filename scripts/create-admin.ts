@@ -91,8 +91,8 @@ async function main() {
   try {
     const user = await prisma.adminUser.upsert({
       where: { email },
-      update: { passwordHash },
-      create: { email, passwordHash },
+      update: { passwordHash, role: "ADMIN" },
+      create: { email, passwordHash, role: "ADMIN" },
       select: { id: true, email: true },
     });
 

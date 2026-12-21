@@ -6,6 +6,7 @@ import {
 } from "@/lib/heating-estimate";
 import { prisma } from "@/src/lib/prisma";
 import { sendTelegramNotification } from "@/src/lib/telegram-notification";
+import { getUserSession } from "@/src/lib/user-auth";
 
 export const runtime = "nodejs";
 
@@ -147,8 +148,10 @@ export async function POST(request: Request) {
 
   let savedEstimate: { id: string; createdAt: Date };
   try {
+    const userSession = await getUserSession(request);
     savedEstimate = await prisma.calculatorEstimate.create({
       data: {
+        userId: userSession?.userId,
         name,
         phone,
         totalAmount: estimate.grandTotal,

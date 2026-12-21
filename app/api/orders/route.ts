@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { normalizePhone, validatePhone } from "@/lib/phone";
 import { prisma } from "@/src/lib/prisma";
+import { getUserSession } from "@/src/lib/user-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -177,9 +178,11 @@ export async function POST(request: Request) {
     if (!Number.isFinite(totalAmount)) throw new InvalidOrderError("Итоговая сумма заказа слишком велика.");
 
     phase = "order creation";
+    const userSession = await getUserSession(request);
     const order = await prisma.order.create({
       data: {
         orderNumber,
+        userId: userSession?.userId,
         customerName,
         customerPhone: normalizePhone(customerPhone),
         customerComment: customerComment || null,

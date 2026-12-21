@@ -32,6 +32,11 @@ enum TelegramDeliveryStatus {
   FAILED
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
 type OrderItem {
   productId         String?
   variantId         String?
@@ -119,6 +124,8 @@ model Order {
   id              String      @id @default(auto()) @map("_id") @db.ObjectId
   orderNumber     String      @unique
   createdAt       DateTime    @default(now())
+  userId          String?     @db.ObjectId
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   customerName    String
   customerPhone   String
   customerComment String?
@@ -128,6 +135,7 @@ model Order {
 
   @@index([createdAt])
   @@index([status, createdAt])
+  @@index([userId, createdAt])
   @@map("orders")
 }
 
@@ -143,17 +151,50 @@ model CalculatorEstimate {
   telegramError  String?
   telegramSentAt DateTime?
   createdAt      DateTime                 @default(now())
+  userId         String?                  @db.ObjectId
+  user           User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([status, createdAt])
   @@index([telegramStatus, createdAt])
+  @@index([userId, createdAt])
   @@map("calculator_estimates")
+}
+
+model User {
+  id           String               @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String               @unique
+  phone        String?
+  passwordHash String
+  role         UserRole             @default(USER)
+  createdAt    DateTime             @default(now())
+  sessions     UserSession[]
+  orders       Order[]
+  estimates    CalculatorEstimate[]
+
+  @@index([createdAt])
+  @@map("users")
+}
+
+model UserSession {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  tokenHash String   @unique
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
 }
 
 model AdminUser {
   id           String         @id @default(auto()) @map("_id") @db.ObjectId
   email        String         @unique
   passwordHash String
+  role         UserRole?      @default(ADMIN)
   createdAt    DateTime       @default(now())
   sessions     AdminSession[]
 

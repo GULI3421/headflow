@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Home, LayoutGrid, MessageCircle, ShoppingCart } from "lucide-react";
+import { Home, LayoutGrid, MessageCircle, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import "@/src/i18n/config";
@@ -25,28 +25,32 @@ export function MobileQuickActions() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0F0F0F]/95 px-3 py-2 text-white shadow-2xl backdrop-blur lg:hidden">
-      <div className="grid grid-cols-4 gap-2">
-        <Link className="flex h-[52px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-bold text-white/72 transition hover:bg-white/10 hover:text-white" href="/">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0F0F0F]/95 px-2 pt-2 pb-[env(safe-area-inset-bottom)] text-white shadow-2xl backdrop-blur lg:hidden">
+      <div className="grid grid-cols-5 gap-1 pb-2">
+        <Link className="flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-bold leading-none text-white/72 transition hover:bg-white/10 hover:text-white" href="/">
           <Home size={19} aria-hidden />
-          {t("mobileNav.home")}
+          <span className="max-w-full truncate text-[11px]">{t("mobileNav.home")}</span>
         </Link>
-        <Link className="flex h-[52px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-bold text-white/72 transition hover:bg-white/10 hover:text-white" href="/catalog">
+        <Link className="flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-bold leading-none text-white/72 transition hover:bg-white/10 hover:text-white" href="/catalog">
           <LayoutGrid size={19} aria-hidden />
-          {t("mobileNav.catalog")}
+          <span className="max-w-full truncate text-[11px]">{t("mobileNav.catalog")}</span>
         </Link>
-        <Link className="relative flex h-[52px] flex-col items-center justify-center gap-1 rounded-md bg-[#FF4F00] text-[11px] font-black text-white" href="/cart">
+        <Link className="relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-[#FF4F00] text-[10px] font-black leading-none text-white" href="/cart">
           <ShoppingCart size={19} aria-hidden />
-          {t("mobileNav.cart")}
+          <span className="max-w-full truncate text-[11px]">{t("mobileNav.cart")}</span>
           {cartCount > 0 && (
-            <span className="absolute right-3 top-1 grid size-5 place-items-center rounded-full bg-white text-[10px] font-black text-[#FF4F00]">
+            <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-0.5 text-[9px] font-black text-[#FF4F00]">
               {cartCount}
             </span>
           )}
         </Link>
-        <a className="flex h-[52px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-bold text-white/72 transition hover:bg-white/10 hover:text-white" href="https://wa.me/996555001122">
+        <Link className="flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-bold leading-none text-white/72 transition hover:bg-white/10 hover:text-white" href="/account">
+          <UserRound size={19} aria-hidden />
+          <span className="max-w-full truncate text-[11px]">{t("mobileNav.account")}</span>
+        </Link>
+        <a className="flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-bold leading-none text-white/72 transition hover:bg-white/10 hover:text-white" href="https://wa.me/996555001122">
           <MessageCircle size={19} aria-hidden />
-          WhatsApp
+          <span className="max-w-full truncate text-[11px]">WhatsApp</span>
         </a>
       </div>
     </div>

@@ -28,8 +28,11 @@ npm run db:push
 MongoDB uses `prisma db push`; Prisma Migrate SQL migrations are not used.
 This only prepares the MongoDB schema; existing products and leads in Appwrite are not copied automatically. Export/import that data separately before retiring Appwrite Database.
 The schema includes `CalculatorEstimate` documents in `calculator_estimates`; run `npm run db:push` after pulling schema changes to create or synchronize this collection.
+It also creates `users` and `user_sessions` for customer accounts. Orders and calculator estimates keep an optional `userId`, so guest submissions remain supported.
 
 Calculator submissions are persisted before Telegram notification is attempted. Their calculation inputs and itemized costs are stored with the estimate, while `telegramStatus` (`PENDING`, `SENT`, or `FAILED`) and `telegramError` track notification delivery. Admins can review them at `/admin/calculator-estimates`.
+
+Customers can register at `/register`, sign in at `/login`, and view orders and estimates submitted while signed in at `/account`. Their sessions use an HttpOnly cookie; administrator authentication remains separate.
 
 ## 4. Create or update the administrator
 

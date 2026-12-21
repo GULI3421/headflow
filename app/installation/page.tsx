@@ -91,7 +91,7 @@ export default function InstallationPage() {
                 <ArrowRight size={18} aria-hidden />
               </a>
               <a
-                className="inline-flex h-12 items-center justify-center rounded-md border border-zinc-700 px-6 text-sm font-black uppercase text-zinc-200 transition hover:border-orange-500 hover:text-white"
+                className="inline-flex h-12 items-center justify-center rounded-md border border-zinc-400 bg-white px-6 text-sm font-black uppercase text-zinc-900 transition hover:border-orange-600 hover:bg-orange-50 hover:text-orange-800 dark:border-zinc-600 dark:bg-transparent dark:text-zinc-100 dark:hover:border-orange-400 dark:hover:bg-zinc-900 dark:hover:text-white"
                 href="tel:+996708605281"
               >
                 {t("installationPage.call")}

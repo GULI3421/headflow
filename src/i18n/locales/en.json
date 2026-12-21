@@ -15,12 +15,65 @@
     "calculator": "Calculator",
     "city": "Bishkek",
     "cart": "Cart",
+    "login": "Sign in",
+    "profile": "My account",
+    "logout": "Sign out",
+    "register": "Register",
+    "accountMenu": "Account menu",
+    "accountLoadFailed": "Could not check your sign-in status.",
+    "retry": "Try again",
+    "logoutFailed": "Could not sign out. Please try again.",
     "orders": "Orders",
     "openMenu": "Open menu",
     "about": "About",
     "contacts": "Contacts",
     "downloadPrice": "Download price list",
     "language": "Language"
+  },
+  "authPage": {
+    "loginTitle": "Sign in",
+    "loginDescription": "Sign in to view your orders and estimates.",
+    "registerTitle": "Create an account",
+    "registerDescription": "Save your orders and estimates in your account.",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "password": "Password",
+    "loginSubmit": "Sign in",
+    "registerSubmit": "Create account",
+    "switchToRegister": "Don't have an account?",
+    "switchToLogin": "Already registered?",
+    "registerLink": "Create an account",
+    "loginLink": "Sign in",
+    "emailExists": "An account with this email already exists.",
+    "invalidCredentials": "Incorrect email or password.",
+    "validationError": "Check the information you entered.",
+    "requestError": "The request failed. Please try again."
+  },
+  "accountPage": {
+    "title": "My account",
+    "description": "Orders and estimates submitted while signed in.",
+    "profile": "Profile",
+    "createdAt": "Registered",
+    "phone": "Phone",
+    "phoneNotSet": "Not provided",
+    "orders": "My orders",
+    "estimates": "My estimates",
+    "emptyOrders": "No orders have been placed while signed in yet.",
+    "emptyEstimates": "No estimates have been submitted while signed in yet.",
+    "loading": "Loading your account...",
+    "loadError": "Could not load your account.",
+    "orderNumber": "Order",
+    "estimateNumber": "Estimate",
+    "date": "Date",
+    "amount": "Total",
+    "status": "Status",
+    "statusNew": "New",
+    "statusInProgress": "In progress",
+    "statusCompleted": "Completed",
+    "statusCancelled": "Cancelled",
+    "backToCatalog": "Browse catalog",
+    "openCalculator": "Open calculator"
   },
   "calculatorPage": {
     "eyebrow": "Engineering calculator",
@@ -297,7 +350,7 @@
       "success": "Request sent successfully! We will contact you.",
       "error": "Could not send the request. Please try again."
     },
-    "mapTitle": "2GIS Map"
+    "mapTitle": "Map"
   },
   "hero": {
     "eyebrow": "Expert heating engineering systems",
@@ -341,7 +394,7 @@
   "catalog": {
     "eyebrow": "Catalog",
     "title": "Heating equipment",
-    "description": "Choose products by category and subcategory from the price list. Filters are synchronized with MongoDB.",
+    "description": "Choose products by category and subcategory from the price list.",
     "all": "All",
     "searchLabel": "Search",
     "boilerSubcategoryLabel": "{{subcategory}} boilers",
@@ -441,7 +494,8 @@
   "mobileNav": {
     "home": "Home",
     "catalog": "Catalog",
-    "cart": "Cart"
+    "cart": "Cart",
+    "account": "Account"
   },
   "footer": {
     "description": "Professional heating equipment in Bishkek. More than 10 years in the market.",

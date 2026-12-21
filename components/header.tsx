@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Calculator, Heart, MapPin, Menu, Phone, Search, ShoppingCart, X } from "lucide-react";
+import { Calculator, Heart, LogOut, MapPin, Menu, Phone, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import "@/src/i18n/config";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -23,6 +23,12 @@ const menu = [
   { labelKey: "header.nav.installation", href: "/installation" },
 ];
 
+type HeaderUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+
 export function Header() {
   const mounted = useClientMounted();
   const router = useRouter();
@@ -30,6 +36,12 @@ export function Header() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountUser, setAccountUser] = useState<HeaderUser | null>(null);
+  const [accountCheckState, setAccountCheckState] = useState<"loading" | "ready" | "error">("loading");
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [accountError, setAccountError] = useState("");
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [accountCheckAttempt, setAccountCheckAttempt] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
   const mobileSearchRef = useRef<HTMLFormElement>(null);
@@ -43,6 +55,36 @@ export function Header() {
       hydrateCart();
     }
   }, [hydrateCart, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    let ignore = false;
+
+    async function checkAccountSession() {
+      setAccountCheckState("loading");
+      setAccountError("");
+
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Account session request failed (${response.status}).`);
+        const result = await response.json() as { user?: HeaderUser | null };
+        if (ignore) return;
+        setAccountUser(result.user ?? null);
+        setAccountCheckState("ready");
+      } catch (error) {
+        console.error("Failed to check account session", error);
+        if (!ignore) {
+          setAccountError(t("header.accountLoadFailed"));
+          setAccountCheckState("error");
+        }
+      }
+    }
+
+    void checkAccountSession();
+    return () => {
+      ignore = true;
+    };
+  }, [accountCheckAttempt, mounted, pathname, t]);
 
   useEffect(() => {
     const searchTerm = query.trim();
@@ -147,6 +189,63 @@ export function Header() {
     setSearchOpen(false);
   }
 
+  async function logout() {
+    setLogoutPending(true);
+    setAccountError("");
+
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error(`Account logout request failed (${response.status}).`);
+
+      setAccountUser(null);
+      setAccountCheckState("ready");
+      setAccountMenuOpen(false);
+      setMenuOpen(false);
+      router.refresh();
+      if (pathname === "/account") router.replace("/login");
+    } catch (error) {
+      console.error("Failed to log out of account", error);
+      setAccountError(t("header.logoutFailed"));
+    } finally {
+      setLogoutPending(false);
+    }
+  }
+
+  function renderMobileAccountLinks() {
+    if (accountCheckState === "loading") return null;
+    if (accountCheckState === "error") {
+      return (
+        <div className="grid gap-2 border-t border-black/10 pt-3 dark:border-white/10" role="alert">
+          <p className="text-sm text-red-700 dark:text-red-300">{accountError}</p>
+          <button className="text-left text-sm font-bold text-orange-700 dark:text-orange-400" onClick={() => setAccountCheckAttempt((value) => value + 1)} type="button">
+            {t("header.retry")}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid gap-1 border-t border-black/10 pt-3 dark:border-white/10">
+        {accountUser ? (
+          <>
+            <Link className="rounded-md py-2 text-sm font-bold" href="/account" onClick={() => setMenuOpen(false)}>
+              {t("header.profile")} · {accountUser.name}
+            </Link>
+            <button className="flex items-center gap-2 py-2 text-left text-sm font-semibold text-zinc-600 dark:text-white/70" disabled={logoutPending} onClick={() => void logout()} type="button">
+              <LogOut size={16} aria-hidden />
+              {t("header.logout")}
+            </button>
+          </>
+        ) : (
+          <>
+            <Link className="py-2 text-sm font-bold" href="/login" onClick={() => setMenuOpen(false)}>{t("header.login")}</Link>
+            <Link className="py-2 text-sm font-semibold text-zinc-600 dark:text-white/70" href="/register" onClick={() => setMenuOpen(false)}>{t("header.register")}</Link>
+          </>
+        )}
+      </div>
+    );
+  }
+
   if (!mounted) {
     return null;
   }
@@ -213,7 +312,7 @@ export function Header() {
           ))}
         </nav>
 
-        <form className="relative hidden min-w-[240px] flex-1 md:block xl:max-w-2xl" onSubmit={handleSearch} ref={desktopSearchRef}>
+        <form className="relative hidden min-w-[240px] flex-1 lg:block xl:max-w-2xl" onSubmit={handleSearch} ref={desktopSearchRef}>
           <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
           <input
             aria-label={t("header.searchLabel")}
@@ -254,6 +353,62 @@ export function Header() {
             <ThemeSwitcher />
           </div>
 
+          <div className="relative hidden sm:block">
+            {accountCheckState === "ready" && !accountUser ? (
+              <Link
+                aria-label={t("header.login")}
+                className="inline-flex h-10 items-center gap-2 rounded-md border border-zinc-300 px-3 text-sm font-bold text-zinc-800 transition hover:border-orange-500 hover:bg-orange-500/5 hover:text-orange-700 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-orange-400"
+                href="/login"
+              >
+                <UserRound size={18} aria-hidden />
+                <span className="hidden lg:inline">{t("header.login")}</span>
+              </Link>
+            ) : (
+              <button
+                aria-expanded={accountMenuOpen}
+                aria-label={t("header.accountMenu")}
+                className={`grid size-10 place-items-center rounded-md border transition ${
+                  accountCheckState === "error"
+                    ? "border-red-500/50 text-red-700 dark:text-red-300"
+                    : "border-zinc-300 text-zinc-800 hover:border-orange-500 hover:bg-orange-500/5 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-orange-400"
+                }`}
+                disabled={accountCheckState === "loading"}
+                onClick={() => setAccountMenuOpen((value) => !value)}
+                title={accountCheckState === "ready" && accountUser ? accountUser.name : t("header.accountMenu")}
+                type="button"
+              >
+                <UserRound size={18} aria-hidden />
+              </button>
+            )}
+            {accountMenuOpen && (
+              <div className="absolute right-0 top-12 z-[1000] grid min-w-52 gap-1 rounded-xl border border-zinc-200 bg-white p-2 text-zinc-950 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-white">
+                {accountCheckState === "error" ? (
+                  <>
+                    <p className="px-3 py-2 text-sm text-red-700 dark:text-red-300" role="alert">{accountError}</p>
+                    <button className="rounded-lg px-3 py-2 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-900" onClick={() => setAccountCheckAttempt((value) => value + 1)} type="button">
+                      {t("header.retry")}
+                    </button>
+                  </>
+                ) : accountUser ? (
+                  <>
+                    <Link className="rounded-lg px-3 py-2 text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-900" href="/account" onClick={() => setAccountMenuOpen(false)}>
+                      {t("header.profile")}
+                    </Link>
+                    {accountError && <p className="px-3 text-xs text-red-700 dark:text-red-300" role="alert">{accountError}</p>}
+                    <button className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-zinc-600 hover:bg-zinc-100 disabled:opacity-60 dark:text-zinc-300 dark:hover:bg-zinc-900" disabled={logoutPending} onClick={() => void logout()} type="button">
+                      <LogOut size={16} aria-hidden />
+                      {t("header.logout")}
+                    </button>
+                  </>
+                ) : (
+                  <Link className="rounded-lg px-3 py-2 text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-900" href="/register" onClick={() => setAccountMenuOpen(false)}>
+                    {t("header.register")}
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+
           <Link className="relative grid size-10 place-items-center rounded-md bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" href="/favorites" aria-label="Избранное">
             <Heart size={20} aria-hidden />
             {favorites.length > 0 && (
@@ -266,7 +421,7 @@ export function Header() {
           <Link className="relative grid size-10 place-items-center rounded-md bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" href="/cart" aria-label={t("header.cart")}>
             <ShoppingCart size={20} aria-hidden />
             {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-[#FF4F00] text-xs font-black text-white">
+              <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[#FF4F00] text-[10px] font-black text-white">
                 {cartCount}
               </span>
             )}
@@ -282,20 +437,38 @@ export function Header() {
         </button>
       </div>
 
+      <div className="block border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-black lg:hidden">
+        <form className="relative mx-auto max-w-7xl" onSubmit={handleSearch} ref={mobileSearchRef}>
+          <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
+          <input
+            aria-label={t("header.searchLabel")}
+            className="h-11 w-full rounded-md border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#FF4F00] focus:bg-white dark:border-zinc-700 dark:bg-zinc-900/75 dark:text-white dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
+            onChange={(event) => handleQueryChange(event.target.value)}
+            onFocus={() => setSearchOpen(query.length >= 2)}
+            placeholder={t("header.searchPlaceholder")}
+            value={query}
+          />
+          {searchOpen && suggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-12 z-[1000] overflow-hidden rounded-md border border-zinc-200 bg-white text-zinc-950 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-white">
+              {suggestions.map((product, index) => (
+                <Link
+                  className="flex items-center justify-between px-4 py-3 text-sm transition hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                  href={`/product/${product.id}`}
+                  key={`${product.id}-${index}`}
+                  onClick={closeSearchResults}
+                >
+                  <span className="font-semibold">{product.name}</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-500">{product.power}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </form>
+      </div>
+
       {menuOpen && (
         <div className="relative z-[999] border-t border-zinc-200 bg-white px-4 pb-5 text-zinc-950 dark:border-zinc-800 dark:bg-black dark:text-white xl:hidden">
           <div className="mx-auto grid max-w-7xl gap-2 py-2">
-            <form className="relative my-2 md:hidden" onSubmit={handleSearch} ref={mobileSearchRef}>
-              <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
-              <input
-                aria-label={t("header.searchLabel")}
-                className="h-12 w-full rounded-md border border-zinc-200 bg-zinc-50 pl-11 pr-4 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#FF4F00] dark:border-zinc-700 dark:bg-zinc-900/75 dark:text-white dark:placeholder:text-zinc-500"
-                onChange={(event) => handleQueryChange(event.target.value)}
-                onFocus={() => setSearchOpen(query.length >= 2)}
-                placeholder={t("header.searchPlaceholder")}
-                value={query}
-              />
-            </form>
             {menu.map((item, index) => (
               <Link
                 className="rounded-md py-3 text-base font-bold"
@@ -310,6 +483,7 @@ export function Header() {
               <Calculator size={18} aria-hidden />
               {t("header.calculator")}
             </Link>
+            <div className="sm:hidden">{renderMobileAccountLinks()}</div>
             <div className="flex items-center gap-2 py-2 lg:hidden">
               <LanguageSwitcher />
               <ThemeSwitcher />

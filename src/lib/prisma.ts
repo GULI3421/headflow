@@ -5,10 +5,15 @@ const globalForPrisma = globalThis as typeof globalThis & {
 };
 
 const cachedPrisma = globalForPrisma.prisma;
-const cachedClientIsCompatible = Boolean(cachedPrisma && typeof cachedPrisma.calculatorEstimate === "object");
+const cachedClientIsCompatible = Boolean(
+  cachedPrisma
+  && typeof cachedPrisma.calculatorEstimate === "object"
+  && typeof cachedPrisma.user === "object"
+  && typeof cachedPrisma.userSession === "object",
+);
 
 if (cachedPrisma && !cachedClientIsCompatible) {
-  console.warn("Discarding a cached Prisma Client without the calculatorEstimate delegate.");
+  console.warn("Discarding a cached Prisma Client without the current account delegates.");
 }
 
 export const prisma = cachedClientIsCompatible && cachedPrisma
