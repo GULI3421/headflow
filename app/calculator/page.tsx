@@ -13,6 +13,7 @@ import {
 } from "@/lib/heating-estimate";
 import { PhoneSuggestionInput, rememberPhoneSuggestion } from "@/components/phone-suggestion-input";
 import { normalizePhone, validatePhone } from "@/lib/phone";
+import { useClientMounted } from "@/components/use-client-mounted";
 import "@/src/i18n/config";
 
 const ceilingHeights = [2.5, 2.8, 3.0, 3.5];
@@ -23,6 +24,7 @@ function formatMoney(value: number) {
 }
 
 export default function CalculatorPage() {
+  const mounted = useClientMounted();
   const { i18n, t } = useTranslation();
   const [area, setArea] = useState(100);
   const [windows, setWindows] = useState<number | null>(null);
@@ -101,20 +103,14 @@ export default function CalculatorPage() {
         telegramStatus?: "PENDING" | "SENT" | "FAILED";
         message?: string;
         error?: string;
-        details?: unknown;
       };
       if (!response.ok || !result.saved) {
-        const details = result.details === undefined ? "" : JSON.stringify(result.details, null, 2);
-        throw new Error([result.error || t("calculatorPage.estimate.error"), details].filter(Boolean).join("\n"));
+        throw new Error(result.error || t("calculatorPage.estimate.error"));
       }
 
       rememberPhoneSuggestion(phone);
       if (result.telegramStatus === "SENT") {
-        setSubmitNotice(
-          result.estimateId
-            ? `Смета №${result.estimateId} сохранена в базе и отправлена в Telegram.`
-            : t("calculatorPage.estimate.success"),
-        );
+        setSubmitNotice(t("calculatorPage.estimate.success"));
         setSubmitStatus("success");
       } else {
         setSubmitError(result.message || "Смета сохранена, но статус уведомления в Telegram не подтверждён.");
@@ -174,6 +170,8 @@ export default function CalculatorPage() {
     },
   ];
   const recommendationVariant = area >= 120 ? "largeArea" : "default";
+
+  if (!mounted) return null;
 
   return (
     <main className="min-h-screen bg-zinc-50 pt-28 text-zinc-950 dark:bg-[#0a0a0a] dark:text-zinc-50">
@@ -491,7 +489,7 @@ export default function CalculatorPage() {
               {phoneError && <p className="text-sm text-red-600" id="calculator-phone-error">{phoneError}</p>}
 
               <button
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 font-medium text-white transition-all hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-70"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C2410C] py-3 font-medium text-white transition-all hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-70"
                 disabled={submitStatus === "loading"}
                 type="submit"
               >

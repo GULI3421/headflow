@@ -16,17 +16,42 @@ export async function GET(request: Request) {
   try {
     const [products, completedOrders] = await Promise.all([
       prisma.product.findMany({ select: { id: true, title_ru: true, stock: true, stockQuantity: true, initialStock: true, variants: true, powerVariants: true } }),
-      prisma.order.findMany({ where: { status: "COMPLETED" }, select: { items: true } }),
+      prisma.order.findMany({ where: { status: "COMPLETED" }, select: { orderNumber: true, items: true } }),
     ]);
+    const productsById = new Map(products.map((product) => [product.id, product]));
+    const productsByName = new Map<string, typeof products>();
+    for (const product of products) {
+      const key = product.title_ru.trim().toLocaleLowerCase("ru");
+      productsByName.set(key, [...(productsByName.get(key) ?? []), product]);
+    }
     const soldByProduct = new Map<string, number>();
     const soldByVariant = new Map<string, number>();
+    const warnings = new Set<string>();
     for (const order of completedOrders) {
       for (const item of order.items) {
-        const quantity = Math.max(0, Number(item.inventoryDeducted ?? item.quantity) || 0);
-        if (!item.productId || !quantity) continue;
-        soldByProduct.set(item.productId, (soldByProduct.get(item.productId) ?? 0) + quantity);
+        const quantity = Number(item.inventoryDeducted ?? item.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity < 0) {
+          warnings.add(`Заказ ${order.orderNumber}: некорректное списание товара «${item.name}».`);
+          continue;
+        }
+        if (quantity === 0) continue;
+
+        const matchingProducts = item.productId
+          ? [productsById.get(item.productId)].filter((product) => product !== undefined)
+          : productsByName.get(item.name.trim().toLocaleLowerCase("ru")) ?? [];
+        if (matchingProducts.length !== 1) {
+          warnings.add(
+            matchingProducts.length === 0
+              ? `Заказ ${order.orderNumber}: товар «${item.name}» не найден для расчёта истории остатков.`
+              : `Заказ ${order.orderNumber}: товар «${item.name}» неоднозначен; невозможно точно восстановить списание.`,
+          );
+          continue;
+        }
+
+        const productId = matchingProducts[0].id;
+        soldByProduct.set(productId, (soldByProduct.get(productId) ?? 0) + quantity);
         for (const variantRef of new Set([item.variantId, item.variant].filter((value): value is string => Boolean(value?.trim())))) {
-          const variantKey = `${item.productId}:${variantRef.trim().toLocaleLowerCase("ru")}`;
+          const variantKey = `${productId}:${variantRef.trim().toLocaleLowerCase("ru")}`;
           soldByVariant.set(variantKey, (soldByVariant.get(variantKey) ?? 0) + quantity);
         }
       }
@@ -47,9 +72,9 @@ export async function GET(request: Request) {
           const variantInitial = Number(variant.initialStock);
           return [{ label, remaining: variantRemaining, initial: Number.isFinite(variantInitial) ? Math.max(variantRemaining, variantInitial) : variantRemaining + variantSold, sold: variantSold }];
         });
-      return { id: product.id, title: product.title_ru, remaining, initial, sold: Math.max(0, initial - remaining), variants };
+      return { id: product.id, title: product.title_ru, remaining, initial, sold, variants };
     });
-    return NextResponse.json({ products: summaries });
+    return NextResponse.json({ products: summaries, warnings: [...warnings] });
   } catch (error) {
     console.error("Failed to load inventory summary", error);
     return NextResponse.json({ error: "Не удалось загрузить сводку остатков." }, { status: 500 });

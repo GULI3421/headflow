@@ -35,11 +35,11 @@ export function MobileQuickActions() {
           <LayoutGrid size={19} aria-hidden />
           <span className="max-w-full truncate text-[11px]">{t("mobileNav.catalog")}</span>
         </Link>
-        <Link className="relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-[#FF4F00] text-[10px] font-black leading-none text-white" href="/cart">
+        <Link className="relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md bg-[#C2410C] text-[10px] font-black leading-none text-white" href="/cart">
           <ShoppingCart size={19} aria-hidden />
           <span className="max-w-full truncate text-[11px]">{t("mobileNav.cart")}</span>
           {cartCount > 0 && (
-            <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-0.5 text-[9px] font-black text-[#FF4F00]">
+            <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-0.5 text-[9px] font-black text-[#9A3412]">
               {cartCount}
             </span>
           )}

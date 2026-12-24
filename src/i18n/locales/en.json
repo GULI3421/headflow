@@ -8,6 +8,8 @@
       "boilers": "Boilers",
       "radiators": "Radiators",
       "underfloor": "Underfloor Heating",
+      "fittings": "Fittings",
+      "heatPumps": "Heat pumps",
       "installation": "Installation"
     },
     "searchLabel": "Equipment search",
@@ -24,6 +26,7 @@
     "retry": "Try again",
     "logoutFailed": "Could not sign out. Please try again.",
     "orders": "Orders",
+    "more": "More",
     "openMenu": "Open menu",
     "about": "About",
     "contacts": "Contacts",
@@ -350,7 +353,11 @@
       "success": "Request sent successfully! We will contact you.",
       "error": "Could not send the request. Please try again."
     },
-    "mapTitle": "Map"
+    "mapTitle": "Map",
+    "mapFallbackTitle": "The map could not be loaded",
+    "mapFallbackDescription": "Open the address in your preferred map service:",
+    "mapFallbackYandex": "Yandex Maps",
+    "mapFallbackTwoGis": "2GIS"
   },
   "hero": {
     "eyebrow": "Expert heating engineering systems",
@@ -551,6 +558,7 @@
     "stats": {
       "years": "years in the market",
       "stock": "items in stock",
+      "loadError": "Could not load product information.",
       "serviceCenter": "In-house service center"
     },
     "mission": {

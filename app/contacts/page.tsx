@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Instagram, MapPin, MessageCircle, Phone, Send } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClientMounted } from "@/components/use-client-mounted";
 import { createLeadDocument } from "@/src/lib/products-api";
@@ -22,15 +22,26 @@ const phones = [
 const mapEmbedUrl =
   "https://yandex.ru/map-widget/v1/?ll=74.594735%2C42.898015&z=17&mode=search&text=%D0%A6%D0%B5%D0%BD%D1%82%D1%80%20%D0%BE%D1%82%D0%BE%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F%2C%20%D0%A2%D0%BE%D0%B3%D0%BE%D0%BB%D0%BE%D0%BA%20%D0%9C%D0%BE%D0%BB%D0%B4%D0%BE%20324";
 
+const mapSearchAddress = "Бишкек, ул. Тоголок Молдо 324";
+const yandexMapsUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(mapSearchAddress)}`;
+const twoGisUrl = `https://2gis.kg/bishkek/search/${encodeURIComponent("Тоголок Молдо 324")}`;
+
 export default function ContactsPage() {
   const { t } = useTranslation();
   const mounted = useClientMounted();
+  const [mapLoadState, setMapLoadState] = useState<"loading" | "loaded" | "error">("loading");
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
     message: "",
   });
   const [submitStatus, setSubmitStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+
+  useEffect(() => {
+    if (mapLoadState !== "loading") return;
+    const timeoutId = window.setTimeout(() => setMapLoadState("error"), 8000);
+    return () => window.clearTimeout(timeoutId);
+  }, [mapLoadState]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,6 +73,27 @@ export default function ContactsPage() {
     }
   }
 
+  const mapProviderLinks = (
+    <div className="flex flex-wrap justify-center gap-2">
+      <a
+        className="rounded-md border border-[#C2410C] px-3 py-2 text-sm font-bold text-[#C2410C] transition hover:bg-[#C2410C] hover:text-white dark:text-orange-300"
+        href={yandexMapsUrl}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {t("contacts.mapFallbackYandex")}
+      </a>
+      <a
+        className="rounded-md border border-[#C2410C] px-3 py-2 text-sm font-bold text-[#C2410C] transition hover:bg-[#C2410C] hover:text-white dark:text-orange-300"
+        href={twoGisUrl}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {t("contacts.mapFallbackTwoGis")}
+      </a>
+    </div>
+  );
+
   if (!mounted) {
     return null;
   }
@@ -91,9 +123,9 @@ export default function ContactsPage() {
           </p>
         </motion.div>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8">
+        <div className="mt-12 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8">
           <motion.div
-            className="grid gap-4"
+            className="grid min-w-0 gap-4"
             initial="hidden"
             transition={{ duration: 0.6, ease: "easeOut", staggerChildren: 0.08 }}
             variants={fadeIn}
@@ -128,7 +160,7 @@ export default function ContactsPage() {
                     </a>
                     <a
                       aria-label={t("contacts.writeWhatsapp", { phone: phone.label })}
-                      className="inline-flex h-9 items-center gap-2 rounded-md border border-[#FF4F00]/35 px-3 text-xs font-black uppercase text-[#FF4F00] transition hover:bg-[#FF4F00] hover:text-white"
+                      className="inline-flex h-9 items-center gap-2 rounded-md border border-[#C2410C]/35 px-3 text-xs font-black uppercase text-[#C2410C] transition hover:bg-[#C2410C] hover:text-white"
                       href={phone.whatsapp}
                       rel="noreferrer"
                       target="_blank"
@@ -181,7 +213,7 @@ export default function ContactsPage() {
           </motion.div>
 
           <motion.div
-            className="grid gap-6"
+            className="grid min-w-0 gap-6"
             initial="hidden"
             transition={{ duration: 0.65, ease: "easeOut", delay: 0.08 }}
             variants={fadeIn}
@@ -189,14 +221,33 @@ export default function ContactsPage() {
             whileInView="visible"
           >
             <div className="relative z-0 isolate w-full max-w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 shadow-xl shadow-black/5 dark:border-white/10 dark:bg-white/5 dark:shadow-black/20">
-              <iframe
-                allowFullScreen
-                className="block h-[240px] w-full border-0 sm:h-[320px]"
-                loading="eager"
-                referrerPolicy="no-referrer-when-downgrade"
-                src={mapEmbedUrl}
-                title={t("contacts.mapTitle")}
-              />
+              {mapLoadState === "error" ? (
+                <div className="flex h-[240px] flex-col items-center justify-center gap-3 px-5 text-center sm:h-[320px]" role="alert">
+                  <MapPin className="text-[#C2410C]" size={28} aria-hidden />
+                  <h2 className="font-black">{t("contacts.mapFallbackTitle")}</h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">{t("contacts.mapFallbackDescription")}</p>
+                  <p className="text-sm font-bold">{t("contacts.addressValue")}</p>
+                  {mapProviderLinks}
+                </div>
+              ) : (
+                <>
+                  <iframe
+                    allowFullScreen
+                    className="block h-[240px] w-full border-0 sm:h-[320px]"
+                    loading="eager"
+                    onError={() => setMapLoadState("error")}
+                    onLoad={() => setMapLoadState("loaded")}
+                    referrerPolicy="no-referrer-when-downgrade"
+                    src={mapEmbedUrl}
+                    title={t("contacts.mapTitle")}
+                  />
+                  <div className="grid gap-2 border-t border-gray-200 p-4 text-center dark:border-white/10">
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{t("contacts.mapFallbackDescription")}</p>
+                    <p className="text-sm font-bold">{t("contacts.addressValue")}</p>
+                    {mapProviderLinks}
+                  </div>
+                </>
+              )}
             </div>
 
             <form
@@ -253,7 +304,7 @@ export default function ContactsPage() {
               )}
 
               <motion.button
-                className="mt-5 inline-flex h-13 w-full items-center justify-center gap-2 rounded-md bg-[#FF4D00] px-6 text-sm font-black uppercase tracking-normal text-white transition hover:bg-[#e64800] disabled:cursor-not-allowed disabled:opacity-65"
+                className="mt-5 inline-flex h-13 w-full items-center justify-center gap-2 rounded-md bg-[#C2410C] px-6 text-sm font-black uppercase tracking-normal text-white transition hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-65"
                 disabled={submitStatus === "loading"}
                 transition={{ type: "spring", stiffness: 320, damping: 22 }}
                 type="submit"

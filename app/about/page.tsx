@@ -32,7 +32,8 @@ const values = [
 export default function AboutPage() {
   const { t } = useTranslation();
   const mounted = useClientMounted();
-  const [productCount, setProductCount] = useState(0);
+  const [productCount, setProductCount] = useState<number | null>(null);
+  const [productCountUnavailable, setProductCountUnavailable] = useState(false);
 
   useEffect(() => {
     if (!mounted) return;
@@ -45,10 +46,13 @@ export default function AboutPage() {
 
         if (!ignore) {
           setProductCount(response.total);
+          setProductCountUnavailable(false);
         }
-      } catch {
+      } catch (error) {
         if (!ignore) {
-          setProductCount(0);
+          console.error("Не удалось загрузить количество товаров", error);
+          setProductCount(null);
+          setProductCountUnavailable(true);
         }
       }
     }
@@ -63,7 +67,7 @@ export default function AboutPage() {
   const stats = useMemo(
     () => [
       { value: "10+", labelKey: "years" },
-      { value: productCount > 0 ? `${productCount}+` : "0", labelKey: "stock" },
+      { value: productCount === null ? "—" : productCount > 0 ? `${productCount}+` : "0", labelKey: "stock" },
       { value: "", labelKey: "serviceCenter", icon: Wrench },
     ],
     [productCount],
@@ -123,6 +127,11 @@ export default function AboutPage() {
                   <p className="text-4xl font-black text-[#FF4F00]">{stat.value}</p>
                 )}
                 <h2 className="mt-4 text-xl font-black leading-tight text-slate-900 dark:text-white">{t(`about.stats.${stat.labelKey}`)}</h2>
+                {stat.labelKey === "stock" && productCountUnavailable && (
+                  <p className="mt-2 text-sm text-slate-600 dark:text-gray-400" role="status">
+                    {t("about.stats.loadError")}
+                  </p>
+                )}
               </motion.article>
             );
           })}

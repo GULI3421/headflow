@@ -148,8 +148,13 @@ export async function POST(request: Request) {
       const selectedVariant = variantId || variant
         ? findProductVariant(product.variants, product.powerVariants, variantId, variant)
         : null;
+      const hasVariants = (Array.isArray(product.variants) && product.variants.length > 0)
+        || (Array.isArray(product.powerVariants) && product.powerVariants.length > 0);
       if ((variantId || variant) && !selectedVariant) {
         throw new InvalidOrderError(`Вариант «${variant}» товара «${product.title_ru}» больше недоступен.`);
+      }
+      if (hasVariants && !selectedVariant) {
+        throw new InvalidOrderError(`Выберите вариант товара «${product.title_ru}».`);
       }
       const availableStock = selectedVariant ? selectedVariant.stock : product.stockQuantity ?? product.stock;
       if (typeof availableStock === "number" && quantity > availableStock) {
@@ -166,6 +171,7 @@ export async function POST(request: Request) {
       if (!Number.isFinite(lineTotal)) throw new InvalidOrderError("Сумма позиции заказа слишком велика.");
 
       return {
+        productId,
         name,
         variant: selectedVariant?.label ?? (variant || null),
         variantId: selectedVariant?.id ?? null,

@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "@/src/i18n/config";
 import { useClientMounted } from "@/components/use-client-mounted";
-import type { Product, ProductVariant } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { getDefaultProductVariant, getProductVariants, getVariantStock } from "@/lib/product-variants";
 import { getStockStatus } from "@/lib/stock-status";
 import { useCartStore } from "@/store/cart-store";

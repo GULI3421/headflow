@@ -4,6 +4,7 @@ import {
   calculateHeatingEstimate,
   type HeatingEstimateInput,
 } from "@/lib/heating-estimate";
+import { normalizePhone, validatePhone } from "@/lib/phone";
 import { prisma } from "@/src/lib/prisma";
 import { sendTelegramNotification } from "@/src/lib/telegram-notification";
 import { getUserSession } from "@/src/lib/user-auth";
@@ -138,8 +139,9 @@ export async function POST(request: Request) {
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const phoneError = validatePhone(phone);
   const parameters = parseParameters(body.parameters);
-  if (!name || name.length > 120 || !phone || phone.length > 40 || !parameters) {
+  if (!name || name.length > 120 || phone.length > 40 || phoneError || !parameters) {
     return NextResponse.json({ error: "Проверьте имя, телефон и параметры расчёта." }, { status: 400 });
   }
 
@@ -153,7 +155,7 @@ export async function POST(request: Request) {
       data: {
         userId: userSession?.userId,
         name,
-        phone,
+        phone: normalizePhone(phone),
         totalAmount: estimate.grandTotal,
         parameters,
         breakdown,
@@ -177,7 +179,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({
       error: "Не удалось сохранить смету. Попробуйте отправить её ещё раз.",
-      ...(process.env.NODE_ENV !== "production" ? { details } : {}),
     }, { status: 500 });
   }
 
@@ -216,7 +217,7 @@ export async function POST(request: Request) {
         estimateId: savedEstimate.id,
         createdAt: savedEstimate.createdAt,
         telegramStatus: TelegramDeliveryStatus.PENDING,
-        message: `Смета №${savedEstimate.id} сохранена. Уведомление отправлено, но статус отправки не удалось записать.`,
+        message: `Смета №${savedEstimate.id} принята. Статус уведомления пока не подтверждён.`,
       }, { status: 201 });
     }
 
@@ -253,6 +254,6 @@ export async function POST(request: Request) {
     estimateId: savedEstimate.id,
     createdAt: savedEstimate.createdAt,
     telegramStatus: TelegramDeliveryStatus.FAILED,
-    message: `Смета №${savedEstimate.id} сохранена, но уведомление в Telegram не отправлено. ${delivery.error}`,
+    message: `Смета №${savedEstimate.id} сохранена, но уведомление пока не подтверждено.`,
   }, { status: 201 });
 }

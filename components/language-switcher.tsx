@@ -10,13 +10,30 @@ const languages = [
   { code: "ky", label: "KY" },
 ];
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { i18n, t } = useTranslation();
   const mounted = useClientMounted();
   const currentLanguage = i18n.resolvedLanguage ?? i18n.language ?? "ru";
 
   if (!mounted) {
     return null;
+  }
+
+  if (compact) {
+    const selectedLanguage = languages.find((language) => currentLanguage.startsWith(language.code))?.code ?? "ru";
+
+    return (
+      <select
+        aria-label={t("header.language")}
+        className="h-10 rounded-md border border-black/10 bg-black/5 px-2 text-xs font-black text-black dark:border-white/15 dark:bg-white/10 dark:text-white"
+        onChange={(event) => i18n.changeLanguage(event.target.value)}
+        value={selectedLanguage}
+      >
+        {languages.map((language) => (
+          <option key={language.code} value={language.code}>{language.label}</option>
+        ))}
+      </select>
+    );
   }
 
   return (

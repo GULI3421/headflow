@@ -117,7 +117,7 @@ export default function AccountPage() {
             <Link className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-bold transition hover:border-orange-500 hover:text-orange-700 dark:border-zinc-700 dark:hover:text-orange-400" href="/catalog">
               {t("accountPage.backToCatalog")}
             </Link>
-            <Link className="rounded-lg bg-[#FF4F00] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600" href="/calculator">
+            <Link className="rounded-lg bg-[#C2410C] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#9A3412]" href="/calculator">
               {t("accountPage.openCalculator")}
             </Link>
           </div>

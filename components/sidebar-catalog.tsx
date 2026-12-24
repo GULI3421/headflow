@@ -224,7 +224,7 @@ export function SidebarCatalog() {
         transition={{ type: "spring", stiffness: 260, damping: 30 }}
       >
         <button
-          className={`mb-5 flex h-12 items-center rounded-md bg-[#FF4F00] text-white shadow-[0_0_24px_rgba(255,79,0,0.24)] transition hover:bg-[#e64800] ${
+          className={`mb-5 flex h-12 items-center rounded-md bg-[#C2410C] text-white shadow-[0_0_24px_rgba(255,79,0,0.24)] transition hover:bg-[#9A3412] ${
             isExpanded ? "w-full justify-start gap-3 px-3" : "w-full justify-center"
           }`}
           onClick={() => setIsExpanded((value) => !value)}

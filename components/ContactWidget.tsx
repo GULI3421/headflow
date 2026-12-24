@@ -11,7 +11,7 @@ export function ContactWidget() {
 
   return (
     <div
-      className="fixed bottom-20 right-3 z-50 lg:bottom-6 lg:right-4"
+      className="fixed bottom-20 right-3 z-50 overflow-x-clip lg:bottom-6 lg:right-4"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
@@ -40,11 +40,10 @@ export function ContactWidget() {
 
       <button
         aria-label={open ? "Закрыть контакты" : "Открыть контакты"}
-        className="grid size-11 place-items-center rounded-full bg-[#FF4F00] text-white shadow-[0_0_0_8px_rgba(255,79,0,0.12),0_14px_36px_rgba(255,79,0,0.32)] transition hover:bg-[#e64800] lg:size-14"
+        className="relative isolate grid size-11 place-items-center overflow-hidden rounded-full bg-[#C2410C] text-white transition hover:bg-[#9A3412] lg:size-14"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
-        <span className="absolute size-11 animate-ping rounded-full bg-[#FF4F00]/25 lg:size-14" aria-hidden />
         {open ? <X className="size-5 lg:size-[22px]" size={22} aria-hidden /> : <MessageCircle className="size-5 lg:size-[23px]" size={23} aria-hidden />}
       </button>
     </div>

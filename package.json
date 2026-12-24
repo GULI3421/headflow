@@ -10,7 +10,7 @@
     "start": "next start",
     "api:dev": "npm --prefix server run dev",
     "api:start": "npm --prefix server run start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",

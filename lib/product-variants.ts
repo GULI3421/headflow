@@ -1,4 +1,4 @@
-import type { LegacyPowerVariant, Product, ProductVariant } from "@/lib/products";
+import type { LegacyPowerVariant, ProductVariant } from "@/lib/products";
 
 type ProductVariantSource = {
   variants?: ProductVariant[] | null;

@@ -20,10 +20,12 @@ type InventoryOrderItem = {
 
 type InventoryAdjustment = {
   deductedQuantity: number;
+  productId: string;
   variant: string | null;
 };
 
 class OrderNotFoundError extends Error {}
+class OrderConflictError extends Error {}
 class InventoryUpdateError extends Error {}
 
 const inventoryProductSelect = {
@@ -84,12 +86,18 @@ async function findInventoryProduct(
   transaction: Prisma.TransactionClient,
   item: InventoryOrderItem,
 ) {
-  if (item.productId && /^[\da-f]{24}$/i.test(item.productId)) {
+  if (item.productId) {
+    if (!/^[\da-f]{24}$/i.test(item.productId)) {
+      throw new InventoryUpdateError(`У товара «${item.name}» указан некорректный идентификатор.`);
+    }
     const product = await transaction.product.findUnique({
       where: { id: item.productId },
       select: inventoryProductSelect,
     });
-    if (product) return product;
+    if (!product) {
+      throw new InventoryUpdateError(`Товар «${item.name}» из заказа больше не найден.`);
+    }
+    return product;
   }
 
   const itemName = normalizeText(item.name);
@@ -171,13 +179,19 @@ async function adjustProductStock(
     const variantLabel = typeof selectedVariant.label === "string" ? selectedVariant.label : requestedVariantLabel;
     const currentVariantStock = selectedVariant.stock;
     if (currentVariantStock === undefined) {
-      return { deductedQuantity: 0, variant: variantLabel || null };
+      return { deductedQuantity: 0, productId: product.id, variant: variantLabel || null };
     }
     if (typeof currentVariantStock !== "number" || !Number.isInteger(currentVariantStock) || currentVariantStock < 0) {
       throw new InventoryUpdateError(`У варианта «${variantLabel}» товара «${item.name}» некорректный остаток.`);
     }
+    if (quantityDelta < 0 && -quantityDelta > currentVariantStock) {
+      throw new InventoryUpdateError(`Недостаточно товара «${item.name}» (${variantLabel}): доступно ${currentVariantStock}, в заказе ${-quantityDelta}.`);
+    }
 
-    const nextStock = Math.max(0, currentVariantStock + quantityDelta);
+    const nextStock = currentVariantStock + quantityDelta;
+    if (!Number.isSafeInteger(nextStock) || nextStock < 0) {
+      throw new InventoryUpdateError(`Невозможно обновить остаток варианта «${variantLabel}» товара «${item.name}».`);
+    }
     const nextVariants = genericVariants.map((variant, index) => (
       index === variantIndex && isJsonObject(variant)
         ? { ...variant, stock: nextStock }
@@ -189,6 +203,9 @@ async function adjustProductStock(
     const totalStock = allStocksTracked
       ? nextVariants.reduce<number>((total, variant) => total + (isJsonObject(variant) ? Number(variant.stock) : 0), 0)
       : null;
+    if (totalStock !== null && !Number.isSafeInteger(totalStock)) {
+      throw new InventoryUpdateError(`Некорректный общий остаток товара «${item.name}».`);
+    }
 
     await transaction.product.update({
       where: { id: product.id },
@@ -199,6 +216,7 @@ async function adjustProductStock(
     });
     return {
       deductedQuantity: quantityDelta < 0 ? currentVariantStock - nextStock : 0,
+      productId: product.id,
       variant: variantLabel || null,
     };
   }
@@ -258,9 +276,15 @@ async function adjustProductStock(
     if (typeof currentVariantStock !== "number" || !Number.isInteger(currentVariantStock)) {
       throw new InventoryUpdateError(`У варианта «${selectedVariant.power}» товара «${item.name}» некорректный остаток.`);
     }
+    if (currentVariantStock < 0 || (quantityDelta < 0 && -quantityDelta > currentVariantStock)) {
+      throw new InventoryUpdateError(`Недостаточно товара «${item.name}» (${selectedVariant.power}): доступно ${Math.max(0, currentVariantStock)}, в заказе ${-quantityDelta}.`);
+    }
 
-    const currentStock = Math.max(0, currentVariantStock);
-    const nextStock = Math.max(0, currentStock + quantityDelta);
+    const currentStock = currentVariantStock;
+    const nextStock = currentStock + quantityDelta;
+    if (!Number.isSafeInteger(nextStock) || nextStock < 0) {
+      throw new InventoryUpdateError(`Невозможно обновить остаток варианта «${selectedVariant.power}» товара «${item.name}».`);
+    }
     const nextVariants = variants.map((variant, index) => (
       index === variantIndex && isJsonObject(variant)
         ? { ...variant, stockQuantity: nextStock }
@@ -272,6 +296,9 @@ async function adjustProductStock(
       }
       return total + variant.stockQuantity;
     }, 0);
+    if (!Number.isSafeInteger(totalStock)) {
+      throw new InventoryUpdateError(`Некорректный общий остаток товара «${item.name}».`);
+    }
 
     await transaction.product.update({
       where: { id: product.id },
@@ -283,6 +310,7 @@ async function adjustProductStock(
     });
     return {
       deductedQuantity: quantityDelta < 0 ? currentStock - nextStock : 0,
+      productId: product.id,
       variant: selectedVariant.power,
     };
   }
@@ -290,14 +318,21 @@ async function adjustProductStock(
   if (item.variantId || item.variant) {
     throw new InventoryUpdateError(`Вариант «${item.variant ?? item.variantId}» товара «${item.name}» больше не найден.`);
   }
-  const currentStock = Math.max(0, product.stockQuantity ?? product.stock);
-  const nextStock = Math.max(0, currentStock + quantityDelta);
+  const currentStock = product.stockQuantity ?? product.stock;
+  if (!Number.isInteger(currentStock) || currentStock < 0 || (quantityDelta < 0 && -quantityDelta > currentStock)) {
+    throw new InventoryUpdateError(`Недостаточно товара «${item.name}»: доступно ${Math.max(0, currentStock)}, в заказе ${-quantityDelta}.`);
+  }
+  const nextStock = currentStock + quantityDelta;
+  if (!Number.isSafeInteger(nextStock) || nextStock < 0) {
+    throw new InventoryUpdateError(`Невозможно обновить остаток товара «${item.name}».`);
+  }
   await transaction.product.update({
     where: { id: product.id },
     data: { stock: nextStock, stockQuantity: nextStock },
   });
   return {
     deductedQuantity: quantityDelta < 0 ? currentStock - nextStock : 0,
+    productId: product.id,
     variant: null,
   };
 }
@@ -319,9 +354,28 @@ async function adjustOrderInventory(
       throw new InventoryUpdateError(`У товара «${item.name}» некорректно указано списанное количество.`);
     }
     if (deducted > 0) await adjustProductStock(transaction, item, deducted);
-    adjustments.push({ deductedQuantity: 0, variant: item.variant });
+    adjustments.push({ deductedQuantity: 0, productId: item.productId ?? "", variant: item.variant });
   }
   return adjustments;
+}
+
+async function updateOrderIfStatus(
+  transaction: Prisma.TransactionClient,
+  orderId: string,
+  expectedStatus: OrderStatus,
+  data: Prisma.OrderUpdateManyMutationInput,
+) {
+  const result = await transaction.order.updateMany({
+    where: { id: orderId, status: expectedStatus },
+    data,
+  });
+  if (result.count !== 1) {
+    throw new OrderConflictError("Статус заказа изменился параллельно. Обновите страницу и повторите действие.");
+  }
+
+  const order = await transaction.order.findUnique({ where: { id: orderId } });
+  if (!order) throw new OrderNotFoundError("Заказ не найден.");
+  return order;
 }
 
 export async function PATCH(request: Request, { params }: RouteContext) {
@@ -351,37 +405,29 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
       if (status === "COMPLETED") {
         const adjustments = await adjustOrderInventory(transaction, currentOrder.items, "deduct");
-        return transaction.order.update({
-          where: { id },
-          data: {
-            status,
-            items: currentOrder.items.map((item, index) => ({
-              ...item,
-              variant: adjustments[index].variant,
-              inventoryDeducted: adjustments[index].deductedQuantity,
-            })),
-          },
+        return updateOrderIfStatus(transaction, currentOrder.id, currentOrder.status, {
+          status,
+          items: currentOrder.items.map((item, index) => ({
+            ...item,
+            productId: adjustments[index].productId,
+            variant: adjustments[index].variant,
+            inventoryDeducted: adjustments[index].deductedQuantity,
+          })),
         });
       }
 
       if (currentOrder.status === "COMPLETED") {
         await adjustOrderInventory(transaction, currentOrder.items, "restore");
-        return transaction.order.update({
-          where: { id },
-          data: {
-            status,
-            items: currentOrder.items.map((item) => ({
-              ...item,
-              inventoryDeducted: null,
-            })),
-          },
+        return updateOrderIfStatus(transaction, currentOrder.id, currentOrder.status, {
+          status,
+          items: currentOrder.items.map((item) => ({
+            ...item,
+            inventoryDeducted: null,
+          })),
         });
       }
 
-      return transaction.order.update({
-        where: { id },
-        data: { status },
-      });
+      return updateOrderIfStatus(transaction, currentOrder.id, currentOrder.status, { status });
     });
     return NextResponse.json({ order });
   } catch (error) {
@@ -393,6 +439,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof OrderConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     if (error instanceof InventoryUpdateError) {
       return NextResponse.json({ error: error.message }, { status: 409 });

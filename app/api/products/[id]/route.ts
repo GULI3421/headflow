@@ -224,14 +224,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       if (unknownField && schemaFields.has(unknownField)) {
         console.error("PATCH /api/products/:id Prisma Client is stale for the current schema", { unknownField, message: error.message });
         return NextResponse.json({
-          error: `Сервер использует устаревший Prisma Client (поле «${unknownField}»). Остановите dev-сервер, выполните npx prisma generate и запустите npm run dev заново.`,
+          error: "Не удалось сохранить товар. Обновите страницу и попробуйте ещё раз.",
           code: "STALE_PRISMA_CLIENT",
         }, { status: 503 });
       }
       console.error("PATCH /api/products/:id Prisma validation error", error.message);
       return NextResponse.json({
-        error: "Prisma отклонила данные обновления. Проверьте формат значений товара.",
-        details: error.message.split("\n").slice(0, 4).join(" ").slice(0, 300),
+        error: "Проверьте формат значений товара.",
       }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -240,16 +239,14 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       console.error("PATCH /api/products/:id Prisma request error", { code: error.code, message: error.message, meta: error.meta });
       return NextResponse.json({
         error: isValidationError
-          ? "MongoDB отклонила одно или несколько значений товара. Проверьте формат цены, остатка, вариантов и характеристик."
-          : "Не удалось обновить товар из-за ошибки базы данных.",
+          ? "Проверьте формат цены, остатка, вариантов и характеристик товара."
+          : "Не удалось сохранить товар. Попробуйте ещё раз.",
         code: error.code,
-        ...(isValidationError ? { details: error.message.slice(0, 600) } : {}),
       }, { status: isValidationError ? 400 : 500 });
     }
-    const message = error instanceof Error ? error.message : "Неизвестная ошибка.";
     console.error("PATCH /api/products/:id failed", error);
     return NextResponse.json({
-      error: `Не удалось обновить товар: ${message.slice(0, 400)}`,
+      error: "Не удалось сохранить товар. Попробуйте ещё раз.",
       code: "PRODUCT_UPDATE_FAILED",
     }, { status: 500 });
   }

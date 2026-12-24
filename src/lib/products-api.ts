@@ -76,9 +76,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const error = typeof body?.error === "string" ? body.error : `Запрос завершился ошибкой (${response.status}).`;
-    const details = typeof body?.details === "string" ? body.details : "";
-    const code = typeof body?.code === "string" ? `Код: ${body.code}.` : "";
-    throw new Error([error, details, code].filter(Boolean).join(" "));
+    throw new Error(error);
   }
 
   if (response.status === 204) return undefined as T;

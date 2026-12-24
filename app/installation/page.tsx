@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, CheckCircle2, Flame, Hammer, Heater, Layers3, PenTool, Route, Send } from "lucide-react";
 import { createLeadDocument } from "@/src/lib/products-api";
+import { useClientMounted } from "@/components/use-client-mounted";
 import "@/src/i18n/config";
 
 const services = [
@@ -26,6 +27,7 @@ const services = [
 ];
 
 export default function InstallationPage() {
+  const mounted = useClientMounted();
   const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: "",
@@ -67,16 +69,18 @@ export default function InstallationPage() {
     }
   }
 
+  if (!mounted) return null;
+
   return (
     <section className="min-h-screen bg-white text-zinc-950 dark:bg-black dark:text-white">
       <div className="border-b border-zinc-200 bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.16),transparent_38%)] px-4 pb-16 pt-36 dark:border-zinc-800 dark:bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.22),transparent_38%)]">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_420px] lg:items-center">
-          <div>
+        <div className="mx-auto grid min-w-0 max-w-7xl gap-10 lg:grid-cols-[1fr_420px] lg:items-center">
+          <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-md border border-orange-500/25 bg-orange-500/10 px-3 py-2 text-sm font-black uppercase text-orange-500">
               <Hammer size={16} aria-hidden />
               {t("installationPage.eyebrow")}
             </p>
-            <h1 className="mt-6 max-w-4xl text-4xl font-black leading-tight md:text-6xl">
+            <h1 className="mt-6 max-w-4xl break-words text-4xl font-black leading-tight md:text-6xl">
               {t("installationPage.title")}
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-zinc-400 md:text-lg">
@@ -84,7 +88,7 @@ export default function InstallationPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-orange-600 px-6 text-sm font-black uppercase text-white transition hover:bg-orange-500"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-orange-700 px-6 text-sm font-black uppercase text-white transition hover:bg-orange-800"
                 href="#installation-request"
               >
                 {t("installationPage.request")}
@@ -145,7 +149,7 @@ export default function InstallationPage() {
           <div className="grid gap-4 md:grid-cols-4">
             {(t("installationPage.steps", { returnObjects: true }) as string[]).map((step, index) => (
               <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-black" key={step}>
-                <div className="grid size-10 place-items-center rounded-full bg-orange-600 text-sm font-black">
+                <div className="grid size-10 place-items-center rounded-full bg-orange-700 text-sm font-black">
                   {index + 1}
                 </div>
                 <h3 className="mt-5 text-lg font-black">{step}</h3>
@@ -167,7 +171,7 @@ export default function InstallationPage() {
 
           <form className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl shadow-zinc-200/60 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/30" onSubmit={handleSubmit}>
             <div className="flex items-center gap-3">
-              <div className="grid size-12 place-items-center rounded-xl bg-orange-600 text-white">
+              <div className="grid size-12 place-items-center rounded-xl bg-orange-700 text-white">
                 <PenTool size={22} aria-hidden />
               </div>
               <div>
@@ -212,7 +216,7 @@ export default function InstallationPage() {
             )}
 
             <button
-              className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-orange-600 text-sm font-black uppercase text-white transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-65"
+              className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-orange-700 text-sm font-black uppercase text-white transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-65"
               disabled={submitStatus === "loading"}
               type="submit"
             >

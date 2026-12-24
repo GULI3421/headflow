@@ -13,15 +13,6 @@ import { listCartProductDocuments, type CartProductDocument } from "@/src/lib/pr
 import "@/src/i18n/config";
 import { useCartStore } from "@/store/cart-store";
 
-type HydratedCartItem = {
-  id: string;
-  quantity: number;
-  variantId?: string;
-  variantLabel?: string;
-  variantPower?: string;
-  productData: CartProductDocument;
-};
-
 type SavedOrderLine = {
   name: string;
   variant: string | null;
@@ -207,6 +198,8 @@ export default function CartPage() {
     return () => {
       ignore = true;
     };
+    // Product data is a cache result; cartProductIdentity is the intentional refresh signal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartLoadAttempt, cartProductIdentity, t, updateCartQuantity]);
 
   const hydratedItems = useMemo(

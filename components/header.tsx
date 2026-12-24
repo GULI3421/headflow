@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Calculator, Heart, LogOut, MapPin, Menu, Phone, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import { Calculator, ChevronDown, Heart, LogOut, MapPin, Menu, MoreHorizontal, Phone, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import "@/src/i18n/config";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -23,6 +23,14 @@ const menu = [
   { labelKey: "header.nav.installation", href: "/installation" },
 ];
 
+const desktopCategories = [
+  { category: "Котлы", labelKey: "header.nav.boilers" },
+  { category: "Радиаторы", labelKey: "header.nav.radiators" },
+  { category: "Теплый пол", labelKey: "header.nav.underfloor" },
+  { category: "Комплектующие и фитинги", labelKey: "header.nav.fittings" },
+  { category: "Тепловые насосы", labelKey: "header.nav.heatPumps" },
+];
+
 type HeaderUser = {
   id: string;
   name: string;
@@ -36,6 +44,8 @@ export function Header() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [catalogMenuOpen, setCatalogMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [accountUser, setAccountUser] = useState<HeaderUser | null>(null);
   const [accountCheckState, setAccountCheckState] = useState<"loading" | "ready" | "error">("loading");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -45,6 +55,8 @@ export function Header() {
   const [products, setProducts] = useState<Product[]>([]);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
   const mobileSearchRef = useRef<HTMLFormElement>(null);
+  const catalogMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const cartCount = useCartStore((state) => state.count());
   const hydrateCart = useCartStore((state) => state.hydrateCart);
   const { favorites } = useFavorites();
@@ -130,11 +142,16 @@ export function Header() {
     function handleDocumentClick(event: MouseEvent) {
       const target = event.target as Node;
 
-      if (desktopSearchRef.current?.contains(target) || mobileSearchRef.current?.contains(target)) {
-        return;
+      if (!desktopSearchRef.current?.contains(target) && !mobileSearchRef.current?.contains(target)) {
+        setSearchOpen(false);
       }
 
-      setSearchOpen(false);
+      if (!catalogMenuRef.current?.contains(target)) {
+        setCatalogMenuOpen(false);
+      }
+      if (!moreMenuRef.current?.contains(target)) {
+        setMoreMenuOpen(false);
+      }
     }
 
     document.addEventListener("mousedown", handleDocumentClick);
@@ -167,7 +184,7 @@ export function Header() {
       query.length < 2
         ? []
         : products.filter((product) => product.name.toLowerCase().includes(query.toLowerCase())),
-    [query],
+    [products, query],
   );
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -265,25 +282,14 @@ export function Header() {
             </a>
           </div>
 
-          <nav className="hidden shrink-0 items-center gap-4 font-semibold md:flex" aria-label="Дополнительная навигация">
-            <Link className="transition hover:text-zinc-950 dark:hover:text-white" href="/about">
-              {t("header.about")}
-            </Link>
-            <Link className="transition hover:text-zinc-950 dark:hover:text-white" href="/contacts">
-              {t("header.contacts")}
-            </Link>
-            <Link className="transition hover:text-zinc-950 dark:hover:text-white" href="/orders">
-              {t("header.orders")}
-            </Link>
-            <a className="text-[#FF4F00] transition hover:text-zinc-950 dark:hover:text-white" href="/api/prices/download" rel="noreferrer" target="_blank">
-              {t("header.downloadPrice")}
-            </a>
-          </nav>
+          <a className="shrink-0 font-semibold text-[#C2410C] transition hover:text-zinc-950 dark:hover:text-white" href="/api/prices/download" rel="noreferrer" target="_blank">
+            {t("header.downloadPrice")}
+          </a>
         </div>
       </div>
 
-      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-3 px-4 py-3 lg:gap-5">
-        <Link href="/" className="flex min-w-fit items-center gap-3" aria-label={t("common.brand")}>
+      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-3 px-4 py-3 xl:flex-nowrap xl:gap-4 xl:whitespace-nowrap">
+        <Link href="/" className="flex min-w-fit shrink-0 items-center gap-3" aria-label={t("common.brand")}>
           <Image
             alt={t("common.brand")}
             className="object-contain"
@@ -300,19 +306,74 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="hidden shrink-0 items-center gap-0.5 xl:flex">
-          {menu.map((item, index) => (
-            <Link
-              className="rounded-md px-2.5 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-white/78 dark:hover:bg-white/10 dark:hover:text-white"
-              href={item.href}
-              key={`${item.labelKey}-${index}-${item.href}`}
+        <nav className="hidden shrink-0 items-center gap-0.5 xl:flex" aria-label={t("catalog.eyebrow")}>
+          <div className="relative" ref={catalogMenuRef}>
+            <button
+              aria-controls="desktop-catalog-menu"
+              aria-expanded={catalogMenuOpen}
+              className="inline-flex items-center gap-1 rounded-md px-2.5 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-white/78 dark:hover:bg-white/10 dark:hover:text-white"
+              onClick={() => setCatalogMenuOpen((value) => !value)}
+              type="button"
             >
-              {t(item.labelKey)}
-            </Link>
-          ))}
+              {t("catalog.eyebrow")}
+              <ChevronDown aria-hidden size={14} />
+            </button>
+            <div
+              className={`absolute left-0 top-full z-[1000] min-w-56 rounded-xl border border-zinc-200 bg-white p-2 text-zinc-950 shadow-2xl transition dark:border-zinc-800 dark:bg-zinc-950 dark:text-white ${
+                catalogMenuOpen ? "visible opacity-100" : "invisible opacity-0"
+              }`}
+              id="desktop-catalog-menu"
+            >
+              {desktopCategories.map((category) => (
+                <Link
+                  className="block rounded-lg px-3 py-2 text-sm font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                  href={categoryHref(category.category)}
+                  key={category.category}
+                  onClick={() => setCatalogMenuOpen(false)}
+                >
+                  {t(category.labelKey)}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <Link className="rounded-md px-2.5 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-white/78 dark:hover:bg-white/10 dark:hover:text-white" href="/calculator">
+            {t("header.calculator")}
+          </Link>
+          <Link className="rounded-md px-2.5 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-white/78 dark:hover:bg-white/10 dark:hover:text-white" href="/installation">
+            {t("header.nav.installation")}
+          </Link>
+          <div className="relative" ref={moreMenuRef}>
+            <button
+              aria-controls="desktop-more-menu"
+              aria-expanded={moreMenuOpen}
+              aria-label={t("header.more")}
+              className="inline-flex items-center gap-1 rounded-md px-2.5 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-white/78 dark:hover:bg-white/10 dark:hover:text-white"
+              onClick={() => setMoreMenuOpen((value) => !value)}
+              type="button"
+            >
+              {t("header.more")}
+              <MoreHorizontal aria-hidden size={16} />
+            </button>
+            <div
+              className={`absolute right-0 top-full z-[1000] min-w-48 rounded-xl border border-zinc-200 bg-white p-2 text-zinc-950 shadow-2xl transition dark:border-zinc-800 dark:bg-zinc-950 dark:text-white ${
+                moreMenuOpen ? "visible opacity-100" : "invisible opacity-0"
+              }`}
+              id="desktop-more-menu"
+            >
+              <Link className="block rounded-lg px-3 py-2 text-sm font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-900" href="/about" onClick={() => setMoreMenuOpen(false)}>
+                {t("header.about")}
+              </Link>
+              <Link className="block rounded-lg px-3 py-2 text-sm font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-900" href="/contacts" onClick={() => setMoreMenuOpen(false)}>
+                {t("header.contacts")}
+              </Link>
+              <Link className="block rounded-lg px-3 py-2 text-sm font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-900" href="/orders" onClick={() => setMoreMenuOpen(false)}>
+                {t("header.orders")}
+              </Link>
+            </div>
+          </div>
         </nav>
 
-        <form className="relative hidden min-w-[240px] flex-1 lg:block xl:max-w-2xl" onSubmit={handleSearch} ref={desktopSearchRef}>
+        <form className="relative hidden min-w-0 max-w-sm flex-1 lg:block" onSubmit={handleSearch} ref={desktopSearchRef}>
           <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
           <input
             aria-label={t("header.searchLabel")}
@@ -340,16 +401,8 @@ export function Header() {
         </form>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Link
-            className="hidden h-10 items-center gap-2 rounded-md border border-[#FF4F00]/70 px-3 text-xs font-black uppercase text-[#FF4F00] transition hover:bg-[#FF4F00] hover:text-white lg:inline-flex"
-            href="/calculator"
-          >
-            <Calculator size={16} aria-hidden />
-            {t("header.calculator")}
-          </Link>
-
           <div className="hidden items-center gap-2 lg:flex">
-            <LanguageSwitcher />
+            <LanguageSwitcher compact />
             <ThemeSwitcher />
           </div>
 
@@ -366,8 +419,8 @@ export function Header() {
             ) : (
               <button
                 aria-expanded={accountMenuOpen}
-                aria-label={t("header.accountMenu")}
-                className={`grid size-10 place-items-center rounded-md border transition ${
+                aria-label={accountUser ? t("header.profile") : t("header.accountMenu")}
+                className={`inline-flex h-10 items-center justify-center gap-2 rounded-md border px-2 transition ${
                   accountCheckState === "error"
                     ? "border-red-500/50 text-red-700 dark:text-red-300"
                     : "border-zinc-300 text-zinc-800 hover:border-orange-500 hover:bg-orange-500/5 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-orange-400"
@@ -378,6 +431,7 @@ export function Header() {
                 type="button"
               >
                 <UserRound size={18} aria-hidden />
+                {accountUser && <span className="hidden text-sm font-bold xl:inline">{t("header.profile")}</span>}
               </button>
             )}
             {accountMenuOpen && (
@@ -412,7 +466,7 @@ export function Header() {
           <Link className="relative grid size-10 place-items-center rounded-md bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" href="/favorites" aria-label="Избранное">
             <Heart size={20} aria-hidden />
             {favorites.length > 0 && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-red-500 text-xs font-black text-white">
+              <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-red-500 text-xs font-black text-white">
                 {favorites.length}
               </span>
             )}
@@ -421,7 +475,7 @@ export function Header() {
           <Link className="relative grid size-10 place-items-center rounded-md bg-black/5 transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" href="/cart" aria-label={t("header.cart")}>
             <ShoppingCart size={20} aria-hidden />
             {cartCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[#FF4F00] text-[10px] font-black text-white">
+              <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-[#C2410C] text-[10px] font-black text-white">
                 {cartCount}
               </span>
             )}

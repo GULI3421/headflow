@@ -99,8 +99,8 @@ function CatalogPageContent() {
             <button
               className={`h-10 shrink-0 rounded-md border px-4 text-sm font-black uppercase transition ${
                 activeCategory === null
-                  ? "border-[#FF4F00] bg-[#FF4F00] text-white"
-                  : "border-black/10 bg-white text-black/60 hover:border-[#FF4F00] hover:text-[#FF4F00] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
+                  ? "border-[#C2410C] bg-[#C2410C] text-white"
+                  : "border-black/10 bg-white text-black/60 hover:border-[#C2410C] hover:text-[#C2410C] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
               }`}
               onClick={() => selectCategory(null)}
               type="button"
@@ -115,8 +115,8 @@ function CatalogPageContent() {
                 <button
                   className={`h-10 shrink-0 rounded-md border px-4 text-sm font-black uppercase transition ${
                     activeCategory === category
-                      ? "border-[#FF4F00] bg-[#FF4F00] text-white"
-                      : "border-black/10 bg-white text-black/60 hover:border-[#FF4F00] hover:text-[#FF4F00] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
+                      ? "border-[#C2410C] bg-[#C2410C] text-white"
+                      : "border-black/10 bg-white text-black/60 hover:border-[#C2410C] hover:text-[#C2410C] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
                   }`}
                   key={`catalog-category-${index}-${category}`}
                   onClick={() => selectCategory(category)}

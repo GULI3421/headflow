@@ -72,7 +72,7 @@ export function Hero() {
           transition={{ duration: 0.65, ease: "easeOut" }}
           className="relative z-10 flex min-w-0 max-w-3xl flex-col items-start"
         >
-          <span className="mb-5 inline-flex items-center gap-2 rounded-md border border-black/10 bg-white/75 px-3 py-2 text-sm font-bold text-black/72 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-white/82">
+          <span className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 rounded-md border border-black/10 bg-white/75 px-3 py-2 text-sm font-bold text-black/72 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-white/82">
             <Flame size={16} className="text-[#FF4F00]" aria-hidden />
             {t("hero.eyebrow")}
           </span>
@@ -84,7 +84,7 @@ export function Hero() {
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#FF4D00] px-6 text-sm font-black uppercase tracking-normal text-white shadow-[0_10px_30px_rgba(255,77,0,0.22)] transition hover:bg-[#e64800]"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#C2410C] px-6 text-sm font-black uppercase tracking-normal text-white shadow-[0_10px_30px_rgba(255,77,0,0.22)] transition hover:bg-[#9A3412]"
               href="/catalog"
             >
               {t("hero.catalog")}
@@ -158,7 +158,7 @@ export function Hero() {
               </p>
             )}
             <button
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#FF4D00] px-4 text-xs font-black uppercase text-white transition hover:bg-[#e64800] disabled:cursor-not-allowed disabled:opacity-65"
+              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#C2410C] px-4 text-xs font-black uppercase text-white transition hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-65"
               disabled={submitStatus === "loading"}
               type="submit"
             >

@@ -301,6 +301,9 @@ export default function AdminPage() {
 
   const [products, setProducts] = useState<ProductDocument[]>([]);
   const [inventorySummary, setInventorySummary] = useState<InventorySummary[]>([]);
+  const [inventorySummaryWarnings, setInventorySummaryWarnings] = useState<string[]>([]);
+  const [inventorySummaryError, setInventorySummaryError] = useState("");
+  const [inventorySummaryLoading, setInventorySummaryLoading] = useState(false);
   const [productsLoading, setProductsLoading] = useState(false);
   const [productsError, setProductsError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -395,14 +398,9 @@ export default function AdminPage() {
     if (!mounted || !user) return;
     loadProducts();
     loadPriceList();
-    void fetch("/api/admin/inventory-summary", { cache: "no-store" }).then(async (response) => {
-      if (!response.ok) throw new Error("Не удалось загрузить сводку остатков.");
-      const data = await response.json() as { products: InventorySummary[] };
-      setInventorySummary(data.products);
-    }).catch((error: unknown) => {
-      console.error("Не удалось загрузить сводку остатков", error);
-      setInventorySummary([]);
-    });
+    void loadInventorySummary();
+    // Refresh data on authentication and route changes, not on recreated loader identities.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, pathname, user]);
 
   useEffect(() => {
@@ -473,7 +471,7 @@ export default function AdminPage() {
   async function loadPriceList() {
     try {
       const response = await fetch("/api/prices", { cache: "no-store" });
-      if (!response.ok) throw new Error("Не удалось проверить прайс-лист. Перезапустите dev-сервер и обновите страницу.");
+      if (!response.ok) throw new Error("Не удалось проверить прайс-лист. Обновите страницу или попробуйте позже.");
       const data = await response.json() as { priceList: typeof priceList };
       setPriceList(data.priceList);
       setPriceListError("");
@@ -493,6 +491,8 @@ export default function AdminPage() {
     window.addEventListener("paste", handleWindowPaste);
 
     return () => window.removeEventListener("paste", handleWindowPaste);
+    // addClipboardImages only uses state setters; keep the listener tied to modal visibility.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpen]);
 
   async function loadProducts() {
@@ -509,6 +509,36 @@ export default function AdminPage() {
     } finally {
       setProductsLoading(false);
     }
+  }
+
+  async function loadInventorySummary() {
+    setInventorySummaryLoading(true);
+    setInventorySummaryError("");
+
+    try {
+      const response = await fetch("/api/admin/inventory-summary", { cache: "no-store" });
+      const data = await response.json() as {
+        products?: InventorySummary[];
+        warnings?: string[];
+        error?: string;
+      };
+      if (!response.ok || !Array.isArray(data.products)) {
+        throw new Error(data.error || "Не удалось загрузить сводку остатков.");
+      }
+      setInventorySummary(data.products);
+      setInventorySummaryWarnings(Array.isArray(data.warnings) ? data.warnings : []);
+    } catch (error) {
+      console.error("Не удалось загрузить сводку остатков", error);
+      setInventorySummary([]);
+      setInventorySummaryWarnings([]);
+      setInventorySummaryError(error instanceof Error ? error.message : "Не удалось загрузить сводку остатков.");
+    } finally {
+      setInventorySummaryLoading(false);
+    }
+  }
+
+  async function refreshInventory() {
+    await Promise.all([loadProducts(), loadInventorySummary()]);
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -1044,6 +1074,17 @@ export default function AdminPage() {
             {productsError}
           </p>
         )}
+        {(isDashboard || isProductsPage || isOrdersPage) && (inventorySummaryError || inventorySummaryWarnings.length > 0) && (
+          <div className="mt-4 rounded-md border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-900 dark:text-amber-200" role="status">
+            {inventorySummaryError && <p>{inventorySummaryError} Первоначальные остатки и списания временно недоступны.</p>}
+            {inventorySummaryWarnings.length > 0 && (
+              <ul className={inventorySummaryError ? "mt-2 list-inside list-disc" : "list-inside list-disc"}>
+                {inventorySummaryWarnings.slice(0, 5).map((warning) => <li key={warning}>{warning}</li>)}
+              </ul>
+            )}
+            {inventorySummaryWarnings.length > 5 && <p className="mt-1">И ещё {inventorySummaryWarnings.length - 5} предупреждений.</p>}
+          </div>
+        )}
         {notice && !productsError && (
           <p role="status" className="mt-6 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>
         )}
@@ -1053,7 +1094,7 @@ export default function AdminPage() {
           </div>
         )}
 
-        {isOrdersPage && <AdminOrdersPanel onInventoryUpdated={loadProducts} />}
+        {isOrdersPage && <AdminOrdersPanel onInventoryUpdated={refreshInventory} />}
         {isCalculatorEstimatesPage && <AdminCalculatorEstimatesPanel />}
 
         {isDashboard && <section className="mt-8 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
@@ -1084,7 +1125,7 @@ export default function AdminPage() {
             <div className="col-span-2 rounded-xl border border-black/10 border-l-4 border-l-[#FF4F00] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#151515] sm:p-5">
               <p className="text-sm font-bold text-black/60 dark:text-white/60">Остаток на складе · осталось / было изначально</p>
               <p className="mt-2 text-3xl font-black text-[#151515] dark:text-white">
-                {productsLoading || inventorySummary.length === 0 && products.length > 0 ? "—" : `${inventorySummary.reduce((sum, item) => sum + item.remaining, 0)} / ${inventorySummary.reduce((sum, item) => sum + item.initial, 0)} шт.`}
+                {productsLoading || inventorySummaryLoading || inventorySummaryError || inventorySummary.length === 0 && products.length > 0 ? "—" : `${inventorySummary.reduce((sum, item) => sum + item.remaining, 0)} / ${inventorySummary.reduce((sum, item) => sum + item.initial, 0)} шт.`}
               </p>
               <p className="mt-1 text-xs font-medium text-black/45 dark:text-white/45">Разница показывает, сколько единиц выбыло из первоначального запаса.</p>
             </div>
@@ -1176,10 +1217,10 @@ export default function AdminPage() {
               <tbody className="divide-y divide-black/5 dark:divide-white/10">{products.map((product) => {
                 const summary = inventorySummary.find((item) => item.id === product.id);
                 const remaining = summary?.remaining ?? productStock(product);
-                const initial = summary?.initial ?? Math.max(remaining, Number(product.initialStock ?? remaining));
+                const initial = summary?.initial ?? (product.initialStock == null ? null : Math.max(remaining, Number(product.initialStock)));
                 const status = getStockStatus(remaining);
                 const unit = product.unit || product.variants?.[0]?.unit || "шт";
-                return <tr key={product.id}><td className="px-3 py-3">{product.category}</td><td className="max-w-[300px] truncate px-3 py-3 font-bold" title={productTitle(product)}>{productTitle(product)}</td><td className="px-3 py-3">{unit}</td><td className="whitespace-nowrap px-3 py-3">{formatMoney(product.price)}</td><td className="px-3 py-3">{initial} {unit}</td><td className="px-3 py-3">{summary?.sold ?? Math.max(0, initial - remaining)} {unit}</td><td className="px-3 py-3 font-bold">{remaining} {unit}</td><td className="px-3 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${status.className}`}>{remaining === 0 ? "Нет в наличии" : remaining <= LOW_STOCK_THRESHOLD ? "Заканчивается" : "В наличии"}</span></td></tr>;
+                return <tr key={product.id}><td className="px-3 py-3">{product.category}</td><td className="max-w-[300px] truncate px-3 py-3 font-bold" title={productTitle(product)}>{productTitle(product)}</td><td className="px-3 py-3">{unit}</td><td className="whitespace-nowrap px-3 py-3">{formatMoney(product.price)}</td><td className="px-3 py-3">{initial == null ? "—" : `${initial} ${unit}`}</td><td className="px-3 py-3">{summary ? `${summary.sold} ${unit}` : inventorySummaryError || initial == null ? "—" : `${Math.max(0, initial - remaining)} ${unit}`}</td><td className="px-3 py-3 font-bold">{remaining} {unit}</td><td className="px-3 py-3"><span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${status.className}`}>{remaining === 0 ? "Нет в наличии" : remaining <= LOW_STOCK_THRESHOLD ? "Заканчивается" : "В наличии"}</span></td></tr>;
               })}</tbody>
             </table>
           </div>
@@ -1298,14 +1339,14 @@ export default function AdminPage() {
                     {(() => {
                       const summary = inventorySummary.find((item) => item.id === product.id);
                       const remaining = summary?.remaining ?? productStock(product);
-                      const initial = summary?.initial ?? Math.max(remaining, Number(product.initialStock ?? remaining));
+                      const initial = summary?.initial ?? (product.initialStock == null ? null : Math.max(remaining, Number(product.initialStock)));
                       const unit = product.unit || product.variants?.[0]?.unit || "шт";
                       const status = getStockStatus(remaining);
                       return <>
                         <td className="px-4 py-4">{unit}</td>
                         <td className="px-4 py-4"><span className="whitespace-nowrap font-bold">{formatMoney(product.price)}</span>{Number(product.oldPrice ?? product.old_price ?? 0) > Number(product.price) && <span className="mt-1 block whitespace-nowrap text-sm text-black/55 line-through dark:text-white/55">{formatMoney(Number(product.oldPrice ?? product.old_price))}</span>}</td>
-                        <td className="px-4 py-4">{initial} {unit}</td>
-                        <td className="px-4 py-4">{summary?.sold ?? Math.max(0, initial - remaining)} {unit}</td>
+                        <td className="px-4 py-4">{initial == null ? "—" : `${initial} ${unit}`}</td>
+                        <td className="px-4 py-4">{summary ? `${summary.sold} ${unit}` : inventorySummaryError || initial == null ? "—" : `${Math.max(0, initial - remaining)} ${unit}`}</td>
                         <td className="px-4 py-4 font-bold">{remaining} {unit}</td>
                         <td className="px-4 py-4"><span className={`inline-flex max-w-full rounded-full border px-2.5 py-1 text-xs font-bold leading-tight ${status.className}`}>{remaining === 0 ? "Нет в наличии" : remaining <= LOW_STOCK_THRESHOLD ? "Заканчивается" : "В наличии"}</span></td>
                       </>;

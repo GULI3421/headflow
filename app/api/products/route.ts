@@ -268,7 +268,6 @@ export async function POST(request: Request) {
     if (error instanceof SyntaxError) {
       return NextResponse.json({
         error: "Тело запроса содержит некорректный JSON.",
-        ...(process.env.NODE_ENV !== "production" ? { details: error.message } : {}),
       }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientValidationError) {
@@ -281,17 +280,13 @@ export async function POST(request: Request) {
       if (unknownField && schemaFields.has(unknownField)) {
         console.error("POST /api/products Prisma Client is stale for the current schema", { unknownField, message: error.message });
         return NextResponse.json({
-          error: `Сервер использует устаревший Prisma Client (поле «${unknownField}»). Остановите dev-сервер, выполните npx prisma generate и запустите npm run dev заново.`,
+          error: "Не удалось сохранить товар. Обновите страницу и попробуйте ещё раз.",
           code: "STALE_PRISMA_CLIENT",
-          ...(process.env.NODE_ENV !== "production" ? { details: error.message.slice(0, 600) } : {}),
         }, { status: 503 });
       }
       console.error("POST /api/products Prisma validation error", error.message);
       return NextResponse.json({
-        error: "Prisma отклонила данные товара. Проверьте формат цены, остатка, вариантов и характеристик.",
-        ...(process.env.NODE_ENV !== "production"
-          ? { details: error.message.split("\n").slice(0, 6).join(" ").slice(0, 600) }
-          : {}),
+        error: "Проверьте формат цены, остатка, вариантов и характеристик товара.",
       }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -300,20 +295,15 @@ export async function POST(request: Request) {
       const isValidationError = validationCodes.has(error.code);
       return NextResponse.json({
         error: isValidationError
-          ? "Данные товара не соответствуют ограничениям базы данных. Проверьте цену, остаток, варианты и характеристики."
-          : `Не удалось создать товар в базе данных (код ${error.code}).`,
+          ? "Проверьте цену, остаток, варианты и характеристики товара."
+          : "Не удалось добавить товар. Попробуйте ещё раз.",
         code: error.code,
-        ...(process.env.NODE_ENV !== "production"
-          ? { details: error.message.slice(0, 600) }
-          : {}),
       }, { status: isValidationError ? 400 : 500 });
     }
-    const message = error instanceof Error ? error.message : "Неизвестная ошибка.";
     console.error("POST /api/products failed", error);
     return NextResponse.json({
-      error: "Не удалось добавить товар из-за ошибки сервера.",
+      error: "Не удалось добавить товар. Попробуйте ещё раз.",
       code: "PRODUCT_CREATE_FAILED",
-      ...(process.env.NODE_ENV !== "production" ? { details: message.slice(0, 600) } : {}),
     }, { status: 500 });
   }
 }

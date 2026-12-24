@@ -59,7 +59,7 @@ export function TrustBlocks() {
       <div className="container-shell grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div className="min-w-0">
           <p className="text-sm font-black uppercase text-[#FF4F00]">{t("proof.eyebrow")}</p>
-          <h2 className="mt-2 text-4xl font-black leading-tight md:text-5xl">
+          <h2 className="mt-2 break-words text-4xl font-black leading-tight md:text-5xl">
             {t("proof.title")}
           </h2>
 
@@ -142,7 +142,7 @@ export function TrustBlocks() {
             </p>
           )}
           <button
-            className="mt-4 h-12 w-full rounded-md bg-[#FF4F00] text-sm font-black uppercase text-white hover:bg-[#e64800] disabled:cursor-not-allowed disabled:opacity-65"
+            className="mt-4 h-12 w-full rounded-md bg-[#C2410C] text-sm font-black uppercase text-white hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:opacity-65"
             disabled={submitStatus === "loading"}
             type="submit"
           >
