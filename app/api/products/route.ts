@@ -289,11 +289,14 @@ export async function GET(request: Request) {
     }, { headers: noStoreHeaders });
   } catch (error) {
     const details = getSafeErrorDetails(error);
+    const code = /^[a-z0-9_-]{1,64}$/i.test(details.code) && details.code !== "UNKNOWN"
+      ? details.code
+      : "PRODUCTS_LOAD_FAILED";
     console.error("GET /api/products failed", details);
     return NextResponse.json(
       {
         error: "Не удалось загрузить товары. Попробуйте позже.",
-        code: "PRODUCTS_LOAD_FAILED",
+        code,
         ...(process.env.NODE_ENV === "development" ? { details } : {}),
       },
       { status: 500, headers: noStoreHeaders },
