@@ -20,6 +20,6 @@ export const prisma = cachedClientIsCompatible && cachedPrisma
   ? cachedPrisma
   : new PrismaClient();
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+// Reuse the client for the lifetime of a warm serverless instance as well as
+// across development hot reloads. Each serverless instance still owns its pool.
+globalForPrisma.prisma = prisma;
