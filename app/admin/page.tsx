@@ -64,6 +64,8 @@ type ProductFormState = {
 type AdminUser = { email: string };
 type InventorySummary = { id: string; title: string; remaining: number; initial: number; sold: number; variants: { label: string; remaining: number; initial: number; sold: number }[] };
 
+const newProductImageDraftKey = "heatflow:/admin/products/new:images";
+
 const boilerPowerOptions = [
   "4 кВт",
   "6 кВт",
@@ -309,6 +311,7 @@ export default function AdminPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductDocument | null>(null);
   const initializedProductRoute = useRef("");
+  const initializedImageDraftRoute = useRef("");
   const [form, setForm] = useState<ProductFormState>(createEmptyForm);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [imageUrlError, setImageUrlError] = useState("");
@@ -421,6 +424,50 @@ export default function AdminPage() {
   }, [isProductsPage]);
 
   useEffect(() => {
+    if (!mounted) return;
+    if (pathname !== "/admin/products/new" || isEditing) {
+      initializedImageDraftRoute.current = "";
+      return;
+    }
+    if (initializedImageDraftRoute.current !== pathname) {
+      initializedImageDraftRoute.current = pathname;
+      return;
+    }
+    try {
+      const rawDraft = window.sessionStorage.getItem(newProductImageDraftKey);
+      if (!rawDraft) return;
+      const draft = JSON.parse(rawDraft) as unknown;
+      if (!Array.isArray(draft)) return;
+      const images = draft
+        .filter((image): image is { id: string; value: string; previewUrl: string } =>
+          typeof image === "object" && image !== null
+          && "id" in image && typeof image.id === "string"
+          && "value" in image && typeof image.value === "string"
+          && "previewUrl" in image && typeof image.previewUrl === "string"
+          && /^https:\/\//i.test(image.value))
+        .slice(0, 3);
+      if (images.length > 0) {
+        setForm((current) => current.images.length > 0 ? current : { ...current, images });
+      }
+    } catch {
+      window.sessionStorage.removeItem(newProductImageDraftKey);
+    }
+  }, [isEditing, mounted, pathname]);
+
+  useEffect(() => {
+    if (!mounted || pathname !== "/admin/products/new" || isEditing) return;
+    try {
+      if (form.images.length > 0) {
+        window.sessionStorage.setItem(newProductImageDraftKey, JSON.stringify(form.images));
+      } else {
+        window.sessionStorage.removeItem(newProductImageDraftKey);
+      }
+    } catch {
+      // The form remains usable when session storage is unavailable.
+    }
+  }, [form.images, isEditing, mounted, pathname]);
+
+  useEffect(() => {
     if (!isProductFormPage) {
       initializedProductRoute.current = "";
       setModalOpen(false);
@@ -431,7 +478,26 @@ export default function AdminPage() {
     if (!routeProductId) {
       initializedProductRoute.current = pathname;
       setEditingProduct(null);
-      setForm(createEmptyForm());
+      const emptyForm = createEmptyForm();
+      if (pathname === "/admin/products/new") {
+        try {
+          const rawDraft = window.sessionStorage.getItem(newProductImageDraftKey);
+          const draft = rawDraft ? JSON.parse(rawDraft) as unknown : null;
+          if (Array.isArray(draft)) {
+            emptyForm.images = draft
+              .filter((image): image is ProductImageFormItem =>
+                typeof image === "object" && image !== null
+                && "id" in image && typeof image.id === "string"
+                && "value" in image && typeof image.value === "string"
+                && "previewUrl" in image && typeof image.previewUrl === "string"
+                && /^https:\/\//i.test(image.value))
+              .slice(0, 3);
+          }
+        } catch {
+          window.sessionStorage.removeItem(newProductImageDraftKey);
+        }
+      }
+      setForm(emptyForm);
       setProductsError("");
       setModalOpen(true);
       return;
@@ -598,7 +664,7 @@ export default function AdminPage() {
     }));
   }
 
-  async function addImageUrl(event: FormEvent<HTMLFormElement>) {
+  async function addImageUrl(event: { preventDefault: () => void }) {
     event.preventDefault();
     setImageUrlError("");
     if (form.images.length >= 3) {
@@ -1573,7 +1639,7 @@ export default function AdminPage() {
                   <h3 className="text-base font-black">Фотографии</h3>
                   <p className="mt-1 text-sm text-black/50 dark:text-white/50">Добавьте до трёх изображений по публичным HTTPS URL. Файл должен быть заранее загружен в доступное хранилище.</p>
                 </div>
-                <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={addImageUrl}>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <input
                     className="h-12 min-w-0 rounded-md border border-black/10 bg-black/5 px-4 text-sm font-normal outline-none focus:border-[#FF4F00] dark:border-white/10 dark:bg-white/5"
                     disabled={form.images.length >= 3 || imageUrlSaving}
@@ -1585,12 +1651,13 @@ export default function AdminPage() {
                   <button
                     className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#C2410C] px-4 text-sm font-bold text-white transition hover:bg-[#9A3412] disabled:opacity-50"
                     disabled={form.images.length >= 3 || imageUrlSaving || !imageUrlInput.trim()}
-                    type="submit"
+                    onClick={addImageUrl}
+                    type="button"
                   >
                     {imageUrlSaving ? <Loader2 className="animate-spin" size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
                     Добавить URL
                   </button>
-                </form>
+                </div>
                 {imageUrlError && <p className="text-sm font-semibold text-red-600 dark:text-red-400" role="alert">{imageUrlError}</p>}
                 {form.images.length > 0 && (
                   <div className="grid grid-cols-3 gap-3">

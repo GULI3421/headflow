@@ -282,7 +282,7 @@ export function Header() {
             </a>
           </div>
 
-          <a className="shrink-0 font-semibold text-[#C2410C] transition hover:text-zinc-950 dark:hover:text-white" href="/api/prices/download" rel="noreferrer" target="_blank">
+          <a className="shrink-0 font-semibold text-[#C2410C] transition hover:text-zinc-950 dark:hover:text-white" href="/price.pdf" rel="noopener noreferrer" target="_blank">
             {t("header.downloadPrice")}
           </a>
         </div>
@@ -552,7 +552,7 @@ export function Header() {
               <Link className="block rounded-md py-2 text-sm font-semibold text-zinc-600 dark:text-white/70" href="/orders" onClick={() => setMenuOpen(false)}>
                 {t("header.orders")}
               </Link>
-              <a className="block rounded-md py-2 text-sm font-semibold text-[#FF4F00]" href="/api/prices/download" rel="noreferrer" target="_blank">
+              <a className="block rounded-md py-2 text-sm font-semibold text-[#FF4F00]" href="/price.pdf" rel="noopener noreferrer" target="_blank">
                 {t("header.downloadPrice")}
               </a>
             </div>
