@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Calculator, ChevronDown, Heart, LogOut, MapPin, Menu, MoreHorizontal, Phone, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import { Calculator, ChevronDown, Heart, LogOut, MapPin, Menu, Phone, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import "@/src/i18n/config";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -352,7 +352,7 @@ export function Header() {
               type="button"
             >
               {t("header.more")}
-              <MoreHorizontal aria-hidden size={16} />
+              <ChevronDown aria-hidden size={14} />
             </button>
             <div
               className={`absolute right-0 top-full z-[1000] min-w-48 rounded-xl border border-zinc-200 bg-white p-2 text-zinc-950 shadow-2xl transition dark:border-zinc-800 dark:bg-zinc-950 dark:text-white ${

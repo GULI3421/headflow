@@ -1,12 +1,12 @@
 "use client";
 
-import { Account, Client, Storage } from "appwrite";
+import { Client, Storage } from "appwrite";
 
 const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || "https://cloud.appwrite.io/v1";
 const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || "";
 const productImagesBucketId = process.env.NEXT_PUBLIC_APPWRITE_PRODUCT_IMAGES_BUCKET_ID || "";
 
-export const appwriteConfig = { endpoint, projectId, productImagesBucketId };
+const appwriteConfig = { endpoint, projectId, productImagesBucketId };
 
 const client = new Client();
 
@@ -14,14 +14,13 @@ if (projectId && endpoint) {
   client.setEndpoint(endpoint).setProject(projectId);
 }
 
-export const storage = new Storage(client);
-export const account = new Account(client);
+const storage = new Storage(client);
 
-export function getPrimaryProductImageId(imageId: string | string[]) {
+function getPrimaryProductImageId(imageId: string | string[]) {
   return Array.isArray(imageId) ? imageId[0] ?? "" : imageId;
 }
 
-export function getAppwriteFileViewUrl(fileId: string) {
+function getAppwriteFileViewUrl(fileId: string) {
   if (!fileId || !appwriteConfig.productImagesBucketId || !appwriteConfig.projectId) return "/assets/image.png";
 
   return storage.getFileView({

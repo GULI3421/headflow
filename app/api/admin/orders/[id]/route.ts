@@ -349,7 +349,7 @@ async function adjustOrderInventory(
       continue;
     }
 
-    const deducted = item.inventoryDeducted ?? 0;
+    const deducted = item.inventoryDeducted ?? item.quantity;
     if (!Number.isInteger(deducted) || deducted < 0) {
       throw new InventoryUpdateError(`У товара «${item.name}» некорректно указано списанное количество.`);
     }

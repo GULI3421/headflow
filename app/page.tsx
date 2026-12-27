@@ -81,7 +81,9 @@ export default function HomePage() {
                 <Loader2 className="animate-spin text-[#FF4D00]" size={28} aria-hidden />
               </div>
             )}
-            {!isLoadingFeatured && featuredProducts.length > 0 && <ProductGrid products={featuredProducts} />}
+            {!isLoadingFeatured && featuredProducts.length > 0 && (
+              <ProductGrid hideLowStockBadge products={featuredProducts} />
+            )}
           </div>
         </section>
 

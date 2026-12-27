@@ -1,16 +1,31 @@
-# React + Vite
+# HeatFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+HeatFlow is a Next.js 16 storefront and admin application for heating equipment. It uses the App Router, Tailwind CSS, Prisma, and MongoDB.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm install
+npm run dev
+```
 
-## React Compiler
+The optional Express API runs separately:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm --prefix server install
+npm --prefix server run dev
+```
 
-## Expanding the ESLint configuration
+Create `.env.local` using `.env.example` as a template. Configure `DATABASE_URL` and any optional Telegram or Appwrite storage settings used by the application.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Validation and production
+
+```sh
+npm run lint
+npx tsc --noEmit
+npm run build
+npm --prefix server run build
+npm start
+```
+
+The root `api:dev` and `api:start` scripts run the Express service in `server/`.

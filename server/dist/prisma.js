@@ -8,4 +8,8 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
     throw new Error("DATABASE_URL is required.");
 }
-exports.prisma = new client_1.PrismaClient();
+const globalForPrisma = globalThis;
+exports.prisma = globalForPrisma.prisma ?? new client_1.PrismaClient();
+if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.prisma = exports.prisma;
+}

@@ -11,8 +11,6 @@ export default defineConfig([
     "build/**",
     "next-env.d.ts",
     "server/dist/**",
-    "src/App.jsx",
-    "src/main.jsx",
   ]),
   {
     files: [

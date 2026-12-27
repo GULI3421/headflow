@@ -69,8 +69,15 @@ export async function GET(request: Request) {
           const altKey = `${product.id}:${label.trim().toLocaleLowerCase("ru")}`;
           const variantSold = soldByVariant.get(key) ?? soldByVariant.get(altKey) ?? 0;
           const variantRemaining = Math.max(0, Number(variant.stock ?? variant.stockQuantity) || 0);
-          const variantInitial = Number(variant.initialStock);
-          return [{ label, remaining: variantRemaining, initial: Number.isFinite(variantInitial) ? Math.max(variantRemaining, variantInitial) : variantRemaining + variantSold, sold: variantSold }];
+          const variantInitial = variant.initialStock;
+          return [{
+            label,
+            remaining: variantRemaining,
+            initial: typeof variantInitial === "number" && Number.isFinite(variantInitial)
+              ? Math.max(variantRemaining, variantInitial)
+              : variantRemaining + variantSold,
+            sold: variantSold,
+          }];
         });
       return { id: product.id, title: product.title_ru, remaining, initial, sold, variants };
     });

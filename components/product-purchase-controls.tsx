@@ -4,6 +4,11 @@ import { Minus, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ProductVariant } from "@/lib/products";
 
+function getPowerValue(label: string) {
+  const match = label.match(/\d+(?:[.,]\d+)?/u);
+  return match ? Number(match[0].replace(",", ".")) : null;
+}
+
 export function VariantSelector({
   variants,
   selectedVariantId,
@@ -27,12 +32,22 @@ export function VariantSelector({
   const translatedGroupLabel = groupKey[groupLabel]
     ? t(`products.variantGroups.${groupKey[groupLabel]}`, { defaultValue: groupLabel })
     : groupLabel;
+  const displayedVariants = groupLabel === "Мощность"
+    ? [...variants].sort((left, right) => {
+      const leftPower = getPowerValue(left.label);
+      const rightPower = getPowerValue(right.label);
+
+      if (leftPower === null) return rightPower === null ? 0 : 1;
+      if (rightPower === null) return -1;
+      return leftPower - rightPower;
+    })
+    : variants;
 
   return (
     <fieldset className="min-w-0">
       <legend className="mb-2 text-xs font-bold text-black/60 dark:text-white/60">{translatedGroupLabel}:</legend>
       <div className="flex min-w-0 flex-wrap gap-1.5">
-        {variants.map((variant) => {
+        {displayedVariants.map((variant) => {
           const selected = variant.id === selectedVariantId;
 
           return (

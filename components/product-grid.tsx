@@ -17,13 +17,22 @@ import { QuantityControl, VariantSelector } from "@/components/product-purchase-
 
 type ProductGridProps = {
   products: Product[];
+  hideLowStockBadge?: boolean;
 };
 
 function cleanCardText(value: string) {
   return value.trim().replace(/,\s*$/u, "");
 }
 
-function ProductCard({ product, index }: { product: Product; index: number }) {
+function ProductCard({
+  product,
+  index,
+  hideLowStockBadge,
+}: {
+  product: Product;
+  index: number;
+  hideLowStockBadge: boolean;
+}) {
   const addItem = useCartStore((state) => state.addItem);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { t, i18n } = useTranslation();
@@ -71,7 +80,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
       whileInView={{ opacity: 1, y: 0 }}
     >
       <Link
-        className="relative flex h-40 w-full items-center justify-center overflow-hidden bg-[#F0F0EC] dark:bg-[#1D1D1D] sm:h-44 lg:aspect-[4/3] lg:h-auto"
+        className="relative flex h-40 w-full items-center justify-center overflow-hidden bg-white sm:h-44 lg:aspect-[4/3] lg:h-auto"
         href={`/product/${product.id}`}
       >
         <img
@@ -79,7 +88,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           className="relative z-10 h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03] sm:p-4 lg:p-6"
           src={product.image}
         />
-        {stockStatus && (
+        {stockStatus && !(hideLowStockBadge && stockStatus.key === "lowStock") && (
           <span
             className={`absolute left-3 top-3 z-20 max-w-[calc(100%-3.5rem)] whitespace-normal break-words rounded-md border bg-[#0F0F0F]/90 px-2.5 py-1.5 text-[10px] font-bold leading-tight backdrop-blur-sm ${stockStatus.photoClassName}`}
           >
@@ -156,7 +165,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   );
 }
 
-export function ProductGrid({ products }: ProductGridProps) {
+export function ProductGrid({ products, hideLowStockBadge = false }: ProductGridProps) {
   const mounted = useClientMounted();
 
   if (!mounted) {
@@ -166,7 +175,12 @@ export function ProductGrid({ products }: ProductGridProps) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 pb-4 sm:grid-cols-2 lg:grid-cols-4">
       {products.map((product, index) => (
-        <ProductCard index={index} key={`${product.id}-${index}`} product={product} />
+        <ProductCard
+          hideLowStockBadge={hideLowStockBadge}
+          index={index}
+          key={`${product.id}-${index}`}
+          product={product}
+        />
       ))}
     </div>
   );
