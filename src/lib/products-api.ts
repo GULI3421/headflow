@@ -64,19 +64,39 @@ type CartProductList = {
 };
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    cache: "no-store",
-    ...init,
-    headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...init?.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      ...init,
+      headers: {
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...init?.headers,
+      },
+    });
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Сетевая ошибка при запросе ${url}: ${reason}`);
+    }
+    throw new Error("Не удалось связаться с сервером. Проверьте подключение и повторите попытку.");
+  }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    const error = typeof body?.error === "string" ? body.error : `Запрос завершился ошибкой (${response.status}).`;
-    throw new Error(error);
+    const body = await response.json().catch(() => null) as {
+      error?: unknown;
+      details?: { code?: unknown; reason?: unknown };
+    } | null;
+    const message = typeof body?.error === "string"
+      ? body.error
+      : `Запрос завершился ошибкой (${response.status}).`;
+    const details = process.env.NODE_ENV === "development"
+      ? [body?.details?.code, body?.details?.reason]
+        .filter((value): value is string => typeof value === "string" && value.length > 0)
+        .join(": ")
+      : "";
+    const status = process.env.NODE_ENV === "development" ? ` (HTTP ${response.status})` : "";
+    throw new Error(`${message}${status}${details ? ` — ${details}` : ""}`);
   }
 
   if (response.status === 204) return undefined as T;

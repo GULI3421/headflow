@@ -44,6 +44,35 @@ function safeImageUrl(imageUrl: string | null) {
   return imageUrl && imageUrl.length <= 2048 && !/^data:/i.test(imageUrl) ? imageUrl : null;
 }
 
+function getSafeErrorDetails(error: unknown) {
+  let code = "UNKNOWN";
+  let reason = "Unknown error";
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    code = error.code;
+    reason = error.message;
+  } else if (error instanceof Prisma.PrismaClientValidationError) {
+    code = "PRISMA_VALIDATION";
+    reason = error.message;
+  } else if (error instanceof Error) {
+    reason = error.message;
+    if ("errorCode" in error && typeof error.errorCode === "string") {
+      code = error.errorCode;
+    } else if ("code" in error && typeof error.code === "string") {
+      code = error.code;
+    } else {
+      code = error.name;
+    }
+  }
+
+  return {
+    code,
+    reason: reason
+      .replace(/mongodb(?:\+srv)?:\/\/[^\s"'`<>]+/gi, "[MongoDB connection string redacted]")
+      .slice(0, 1000),
+  };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -259,9 +288,14 @@ export async function GET(request: Request) {
       documents: documents.map((document) => ({ ...document, imageUrl: safeImageUrl(document.imageUrl) })),
     }, { headers: noStoreHeaders });
   } catch (error) {
-    console.error("GET /api/products failed", error);
+    const details = getSafeErrorDetails(error);
+    console.error("GET /api/products failed", details);
     return NextResponse.json(
-      { error: "Не удалось загрузить товары. Попробуйте позже.", code: "PRODUCTS_LOAD_FAILED" },
+      {
+        error: "Не удалось загрузить товары. Попробуйте позже.",
+        code: "PRODUCTS_LOAD_FAILED",
+        ...(process.env.NODE_ENV === "development" ? { details } : {}),
+      },
       { status: 500, headers: noStoreHeaders },
     );
   }

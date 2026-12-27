@@ -41,7 +41,9 @@ export default function HomePage() {
         if (!ignore) {
           setFeaturedProducts([]);
           setFeaturedProductsError(
-            error instanceof Error ? error.message : "Не удалось загрузить товары. Откройте каталог или попробуйте позже.",
+            process.env.NODE_ENV === "development" && error instanceof Error
+              ? error.message
+              : "Не удалось загрузить товары. Откройте каталог или попробуйте позже.",
           );
         }
       } finally {

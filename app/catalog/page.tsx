@@ -19,6 +19,7 @@ function CatalogPageContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
+  const [retryRequest, setRetryRequest] = useState(0);
   const activeCategory = useMemo(() => searchParams.get("category"), [searchParams]);
   const activeSubcategory = useMemo(() => searchParams.get("subcategory"), [searchParams]);
   const searchTerm = useMemo(() => searchParams.get("search")?.trim() ?? "", [searchParams]);
@@ -58,7 +59,9 @@ function CatalogPageContent() {
         if (!ignore) {
           setProducts([]);
           setProductsError(
-            error instanceof Error ? error.message : "Не удалось загрузить каталог. Попробуйте обновить страницу.",
+            process.env.NODE_ENV === "development" && error instanceof Error
+              ? error.message
+              : "Не удалось загрузить каталог. Проверьте соединение и попробуйте позже.",
           );
         }
       } finally {
@@ -73,7 +76,7 @@ function CatalogPageContent() {
     return () => {
       ignore = true;
     };
-  }, [activeCategory, activeSubcategory, i18n.language, mounted, searchTerm]);
+  }, [activeCategory, activeSubcategory, i18n.language, mounted, retryRequest, searchTerm]);
 
   if (!mounted) {
     return null;
@@ -163,12 +166,19 @@ function CatalogPageContent() {
             </div>
           )}
           {!isLoadingProducts && productsError && (
-            <p
-              className="rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300"
+            <div
+              className="flex flex-col gap-3 rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300 sm:flex-row sm:items-center sm:justify-between"
               role="alert"
             >
-              {productsError}
-            </p>
+              <p className="min-w-0 break-words">{productsError}</p>
+              <button
+                className="h-10 shrink-0 rounded-md bg-[#C2410C] px-4 text-sm font-black uppercase text-white transition hover:bg-[#9A3412] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+                onClick={() => setRetryRequest((attempt) => attempt + 1)}
+                type="button"
+              >
+                Повторить
+              </button>
+            </div>
           )}
           {!isLoadingProducts && !productsError && products.length === 0 && (
             <p className="rounded-md border border-black/10 bg-white/80 px-4 py-6 text-sm font-bold text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
