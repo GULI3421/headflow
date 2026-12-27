@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { getProductImageUrl } from "@/src/lib/appwrite";
+import { getProductImageUrl } from "@/src/lib/product-image-url";
 import { PhoneSuggestionInput, rememberPhoneSuggestion } from "@/components/phone-suggestion-input";
 import { normalizePhone, validatePhone } from "@/lib/phone";
 import type { OrderPdfData } from "@/lib/order-pdf";

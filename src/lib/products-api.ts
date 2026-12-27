@@ -1,5 +1,5 @@
 import type { Product, ProductVariant } from "@/lib/products";
-import { getProductImageUrl } from "@/src/lib/appwrite";
+import { getProductImageUrl } from "@/src/lib/product-image-url";
 import { getProductVariants } from "@/lib/product-variants";
 
 export type ProductDocument = {

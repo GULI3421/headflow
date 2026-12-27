@@ -9,7 +9,7 @@ import { ProductGrid } from "@/components/product-grid";
 import type { Product } from "@/lib/products";
 import { getDefaultProductVariant, getProductVariants, getVariantStock } from "@/lib/product-variants";
 import { getStockStatus } from "@/lib/stock-status";
-import { getProductImageUrl } from "@/src/lib/appwrite";
+import { getProductImageUrl } from "@/src/lib/product-image-url";
 import {
   getProductDocument,
   listRelatedProductDocuments,

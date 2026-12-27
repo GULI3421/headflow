@@ -26,7 +26,7 @@ npm run db:push
 ```
 
 MongoDB uses `prisma db push`; Prisma Migrate SQL migrations are not used.
-This only prepares the MongoDB schema; existing products and leads in Appwrite are not copied automatically. Export/import that data separately before retiring Appwrite Database.
+This only prepares the MongoDB schema; existing products and leads from another database are not copied automatically. Export/import that data separately when migrating.
 The schema includes `CalculatorEstimate` documents in `calculator_estimates`; run `npm run db:push` after pulling schema changes to create or synchronize this collection.
 It also creates `users` and `user_sessions` for customer accounts. Orders and calculator estimates keep an optional `userId`, so guest submissions remain supported.
 
@@ -73,5 +73,5 @@ npm run dev
 
 To verify a calculator submission end to end, synchronize the schema, configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, submit a quote from `/calculator`, then confirm the record and delivery status in `/admin/calculator-estimates`. To verify persistence when Telegram is unavailable, temporarily use invalid Telegram configuration, submit again, and confirm the estimate remains listed with a failed-notification status and error.
 
-Appwrite Auth remains responsible for `/admin` sign-in, and Appwrite Storage continues to host product images.
+The admin form stores public HTTPS product-image URLs in MongoDB; host the image files in a persistent public storage service before adding their URLs. The application does not write product images to the Vercel filesystem.
 The standalone Express service under `server/` uses `api_*` collection names to keep its separate legacy data model isolated from the Next.js collections.

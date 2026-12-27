@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
-    "appwrite": "^25.0.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

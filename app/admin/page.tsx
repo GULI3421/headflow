@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ClipboardEvent as ReactClipboardEvent, type DragEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, FileText, ImagePlus, Loader2, Package, PackageCheck, PackageX, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
-import { getProductImageUrl } from "@/src/lib/appwrite";
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, FileText, Loader2, Package, PackageCheck, PackageX, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { getProductImageUrl } from "@/src/lib/product-image-url";
 import {
   createProduct,
   deleteProduct,
@@ -22,9 +22,7 @@ import { AdminCalculatorEstimatesPanel } from "./calculator-estimates-panel";
 
 type ProductImageFormItem = {
   id: string;
-  type: "file" | "value";
   value: string;
-  file?: File;
   previewUrl: string;
 };
 
@@ -193,13 +191,21 @@ function normalizeSpecArray(value: unknown, group?: string): string[] {
 }
 
 function isProductImageReference(imageId: string) {
-  if (!imageId) return false;
-  if (imageId.startsWith("/uploads/")) return true;
-  if (/^(https?:)?\/\//.test(imageId) || imageId.startsWith("/")) return false;
-  return true;
+  if (imageId.startsWith("/")) return true;
+  try {
+    const url = new URL(imageId);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function productToForm(product: ProductDocument): ProductFormState {
+  const productImages = normalizeImageIds(product.image_id).filter(isProductImageReference);
+  const imageReferences = productImages.length > 0
+    ? productImages
+    : product.imageUrl && isProductImageReference(product.imageUrl) ? [product.imageUrl] : [];
+
   return {
     title: productTitle(product),
     unit: product.unit || "шт",
@@ -229,12 +235,10 @@ function productToForm(product: ProductDocument): ProductFormState {
         : "",
     description: product.description ?? "",
     powerOptions: normalizeStringArray(product.power_options),
-    images: normalizeImageIds(product.image_id)
-      .filter(isProductImageReference)
+    images: imageReferences
       .slice(0, 3)
       .map((imageId) => ({
         id: crypto.randomUUID(),
-        type: "value",
         value: imageId,
         previewUrl: getProductImageUrl(imageId),
       })),
@@ -254,14 +258,6 @@ function productToForm(product: ProductDocument): ProductFormState {
       },
     },
   };
-}
-
-function revokeLocalImagePreviews(images: ProductImageFormItem[]) {
-  images.forEach((image) => {
-    if (image.type === "file") {
-      URL.revokeObjectURL(image.previewUrl);
-    }
-  });
 }
 
 function getDataErrorMessage(error: unknown) {
@@ -314,6 +310,9 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState<ProductDocument | null>(null);
   const initializedProductRoute = useRef("");
   const [form, setForm] = useState<ProductFormState>(createEmptyForm);
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [imageUrlError, setImageUrlError] = useState("");
+  const [imageUrlSaving, setImageUrlSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [priceList, setPriceList] = useState<{ title: string; fileUrl: string; updatedAt: string } | null>(null);
@@ -481,20 +480,6 @@ export default function AdminPage() {
     }
   }
 
-  useEffect(() => {
-    if (!modalOpen) return;
-
-    function handleWindowPaste(event: ClipboardEvent) {
-      addClipboardImages(event.clipboardData);
-    }
-
-    window.addEventListener("paste", handleWindowPaste);
-
-    return () => window.removeEventListener("paste", handleWindowPaste);
-    // addClipboardImages only uses state setters; keep the listener tied to modal visibility.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modalOpen]);
-
   async function loadProducts() {
     setProductsLoading(true);
     setProductsError("");
@@ -584,10 +569,11 @@ export default function AdminPage() {
 
   function closeModal() {
     if (saving) return;
-    revokeLocalImagePreviews(form.images);
     setModalOpen(false);
     setEditingProduct(null);
     setForm(createEmptyForm());
+    setImageUrlInput("");
+    setImageUrlError("");
     router.push("/admin/products");
   }
 
@@ -612,83 +598,36 @@ export default function AdminPage() {
     }));
   }
 
-  function addImageFiles(files: Iterable<File> | null) {
-    if (!files) return;
-
-    const imageFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
-
-    if (imageFiles.length === 0) return;
-
-    setForm((value) => {
-      const availableSlots = 3 - value.images.length;
-      if (availableSlots <= 0) return value;
-
-      const nextImages = imageFiles.slice(0, availableSlots).map((file) => ({
-        id: crypto.randomUUID(),
-        type: "file" as const,
-        value: "",
-        file,
-        previewUrl: URL.createObjectURL(file),
-      }));
-
-      return {
-        ...value,
-        images: [...value.images, ...nextImages],
-      };
-    });
-  }
-
-  function addClipboardImages(clipboardData: DataTransfer | null) {
-    if (!clipboardData) return;
-
-    const pastedFiles = Array.from(clipboardData.files).filter((file) => file.type.startsWith("image/"));
-
-    if (pastedFiles.length > 0) {
-      addImageFiles(pastedFiles);
+  async function addImageUrl(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setImageUrlError("");
+    if (form.images.length >= 3) {
+      setImageUrlError("Можно добавить не больше трёх изображений.");
       return;
     }
-
-    const itemFiles = Array.from(clipboardData.items)
-      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
-      .map((item, index) => {
-        const file = item.getAsFile();
-        if (file) return file;
-
-        const blob = item.getAsFile();
-        return blob ? new File([blob], `pasted-image-${Date.now()}-${index}.png`, { type: item.type }) : null;
-      })
-      .filter((file): file is File => Boolean(file));
-
-    addImageFiles(itemFiles);
-  }
-
-  function handlePaste(event: ReactClipboardEvent<HTMLFormElement>) {
-    const hasImage =
-      Array.from(event.clipboardData.files).some((file) => file.type.startsWith("image/")) ||
-      Array.from(event.clipboardData.items).some((item) => item.kind === "file" && item.type.startsWith("image/"));
-
-    if (!hasImage) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    addClipboardImages(event.clipboardData);
-  }
-
-  function handleImageDrop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    addImageFiles(event.dataTransfer.files);
-  }
-
-  function handleImageDragOver(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
+    setImageUrlSaving(true);
+    try {
+      const response = await fetch("/api/admin/uploads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: imageUrlInput.trim() }),
+      });
+      const result = await response.json().catch(() => null) as { url?: string; error?: string } | null;
+      const imageUrl = result?.url;
+      if (!response.ok || !imageUrl) throw new Error(result?.error || "Не удалось проверить URL изображения.");
+      setForm((value) => ({
+        ...value,
+        images: [...value.images, { id: crypto.randomUUID(), value: imageUrl, previewUrl: imageUrl }],
+      }));
+      setImageUrlInput("");
+    } catch (error) {
+      setImageUrlError(getDataErrorMessage(error));
+    } finally {
+      setImageUrlSaving(false);
+    }
   }
 
   function removeImage(imageId: string) {
-    const imageToRemove = form.images.find((image) => image.id === imageId);
-    if (imageToRemove?.type === "file") {
-      URL.revokeObjectURL(imageToRemove.previewUrl);
-    }
-
     setForm((value) => ({
       ...value,
       images: value.images.filter((image) => image.id !== imageId),
@@ -781,29 +720,8 @@ export default function AdminPage() {
     const imageUrls: string[] = [];
 
     for (const image of form.images) {
-      if (image.type === "value") {
-        imageIds.push(image.value);
-        imageUrls.push(image.value.startsWith("/") || /^(https?:)?\/\//.test(image.value)
-          ? image.value
-          : getProductImageUrl(image.value));
-        continue;
-      }
-
-      if (!image.file) continue;
-
-      const body = new FormData();
-      body.set("file", image.file);
-      const response = await fetch("/api/admin/uploads", {
-        method: "POST",
-        body,
-      });
-      const result = await response.json().catch(() => null) as { url?: string; error?: string } | null;
-      if (!response.ok || !result?.url) {
-        throw new Error(result?.error || `Не удалось загрузить фотографию (${response.status}).`);
-      }
-
-      imageIds.push(result.url);
-      imageUrls.push(result.url);
+      imageIds.push(image.value);
+      imageUrls.push(image.value.startsWith("/") ? image.value : getProductImageUrl(image.value));
     }
 
     return { imageIds, imageUrls };
@@ -927,8 +845,9 @@ export default function AdminPage() {
       setProductsError("");
       setModalOpen(false);
       setEditingProduct(null);
-      revokeLocalImagePreviews(form.images);
       setForm(createEmptyForm());
+      setImageUrlInput("");
+      setImageUrlError("");
       router.push("/admin/products");
     } catch (error) {
       console.error("Не удалось сохранить товар", error);
@@ -1394,7 +1313,6 @@ export default function AdminPage() {
         <div className="mt-6">
           <form
             className={`w-full rounded-md border border-black/10 bg-white p-6 text-[#151515] shadow-xl dark:border-white/10 dark:bg-[#151515] dark:text-white ${isProductFormPage ? "mx-auto max-w-4xl" : "max-h-[90vh] max-w-2xl overflow-y-auto"}`}
-            onPaste={handlePaste}
             onSubmit={handleSaveProduct}
           >
             <div className="flex items-start justify-between gap-4">
@@ -1653,28 +1571,27 @@ export default function AdminPage() {
               <section className="grid gap-3">
                 <div>
                   <h3 className="text-base font-black">Фотографии</h3>
-                  <p className="mt-1 text-sm text-black/50 dark:text-white/50">Добавьте до трёх изображений. Подойдут JPEG, PNG, WebP, GIF или AVIF до 10 МБ.</p>
+                  <p className="mt-1 text-sm text-black/50 dark:text-white/50">Добавьте до трёх изображений по публичным HTTPS URL. Файл должен быть заранее загружен в доступное хранилище.</p>
                 </div>
-                <label
-                  className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 rounded-md border border-dashed border-black/20 bg-black/5 px-4 text-center text-sm font-semibold text-black/55 transition hover:border-[#FF4F00] hover:text-[#FF4F00] dark:border-white/15 dark:bg-white/5 dark:text-white/55"
-                  onDragOver={handleImageDragOver}
-                  onDrop={handleImageDrop}
-                >
-                  <ImagePlus size={24} aria-hidden />
-                  <span>Выберите файлы, перетащите их сюда или вставьте из буфера обмена</span>
-                  <span className="text-xs font-semibold text-black/40 dark:text-white/40">Можно добавить ещё {3 - form.images.length}</span>
+                <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={addImageUrl}>
                   <input
-                    accept="image/*"
-                    className="sr-only"
-                    disabled={form.images.length >= 3}
-                    multiple
-                    onChange={(event) => {
-                      addImageFiles(event.target.files);
-                      event.target.value = "";
-                    }}
-                    type="file"
+                    className="h-12 min-w-0 rounded-md border border-black/10 bg-black/5 px-4 text-sm font-normal outline-none focus:border-[#FF4F00] dark:border-white/10 dark:bg-white/5"
+                    disabled={form.images.length >= 3 || imageUrlSaving}
+                    onChange={(event) => setImageUrlInput(event.target.value)}
+                    placeholder="https://example.com/product-image.jpg"
+                    type="url"
+                    value={imageUrlInput}
                   />
-                </label>
+                  <button
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#C2410C] px-4 text-sm font-bold text-white transition hover:bg-[#9A3412] disabled:opacity-50"
+                    disabled={form.images.length >= 3 || imageUrlSaving || !imageUrlInput.trim()}
+                    type="submit"
+                  >
+                    {imageUrlSaving ? <Loader2 className="animate-spin" size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                    Добавить URL
+                  </button>
+                </form>
+                {imageUrlError && <p className="text-sm font-semibold text-red-600 dark:text-red-400" role="alert">{imageUrlError}</p>}
                 {form.images.length > 0 && (
                   <div className="grid grid-cols-3 gap-3">
                     {form.images.map((image) => (
@@ -1682,22 +1599,14 @@ export default function AdminPage() {
                         className="relative aspect-square overflow-hidden rounded-md border border-black/10 bg-black/5 dark:border-white/10 dark:bg-white/5"
                         key={image.id}
                       >
-                        {image.type === "file" ? (
-                          <img
-                            alt="Предпросмотр фотографии товара"
-                            className="size-full object-cover"
-                            src={image.previewUrl}
-                          />
-                        ) : (
-                          <Image
-                            alt="Предпросмотр фотографии товара"
-                            className="object-cover"
-                            fill
-                            sizes="160px"
-                            src={image.previewUrl}
-                            unoptimized
-                          />
-                        )}
+                        <Image
+                          alt="Предпросмотр фотографии товара"
+                          className="object-cover"
+                          fill
+                          sizes="160px"
+                          src={image.previewUrl}
+                          unoptimized
+                        />
                         <button
                           aria-label="Удалить фотографию"
                           className="absolute right-2 top-2 grid size-8 place-items-center rounded-md bg-black/70 text-white transition hover:bg-red-500"

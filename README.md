@@ -16,7 +16,7 @@ npm --prefix server install
 npm --prefix server run dev
 ```
 
-Create `.env.local` using `.env.example` as a template. Configure `DATABASE_URL` and any optional Telegram or Appwrite storage settings used by the application.
+Create `.env.local` using `.env.example` as a template. Configure `DATABASE_URL` and any optional Telegram settings used by the application. Product images are added using public HTTPS URLs; image files must be hosted outside the Vercel deployment.
 
 ## Validation and production
 
