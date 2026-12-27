@@ -33,7 +33,11 @@ export function getProductImageUrl(imageId: string | string[]) {
   const primaryImageId = getPrimaryProductImageId(imageId);
 
   if (!primaryImageId) return "/assets/image.png";
-  if (primaryImageId.startsWith("/uploads/")) return primaryImageId;
+  if (primaryImageId.startsWith("/uploads/")) {
+    const filename = primaryImageId.match(/^\/uploads\/([\da-f-]+\.(?:avif|gif|jpe?g|png|webp))$/i)?.[1];
+    if (!filename) return "/assets/image.png";
+    return process.env.NODE_ENV === "production" ? `/assets/products/${filename}` : primaryImageId;
+  }
   if (/^(https?:)?\/\//.test(primaryImageId)) {
     try {
       const url = new URL(primaryImageId);

@@ -81,11 +81,13 @@ function ProductCard({
       whileInView={{ opacity: 1, y: 0 }}
     >
       <Link
+        aria-label={productName}
         className="relative flex h-40 w-full items-center justify-center overflow-hidden bg-white sm:h-44 lg:aspect-[4/3] lg:h-auto"
         href={`/product/${product.id}`}
       >
         <img
-          alt={productName}
+          alt=""
+          aria-hidden="true"
           className="relative z-10 h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03] sm:p-4 lg:p-6"
           onError={() => setImageFailed(true)}
           src={imageFailed ? "/assets/image.png" : product.image}
