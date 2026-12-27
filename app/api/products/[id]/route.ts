@@ -4,7 +4,13 @@ import { requireAdminSession } from "@/src/lib/admin-api-auth";
 import { prisma } from "@/src/lib/prisma";
 import { parseProductVariants } from "@/lib/product-variants";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const runtime = "nodejs";
+
 type RouteContext = { params: Promise<{ id: string }> };
+
+const noStoreHeaders = { "Cache-Control": "no-store, max-age=0" };
 
 function validId(id: string) {
   return /^[\da-f]{24}$/i.test(id);
@@ -21,11 +27,14 @@ export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const product = await prisma.product.findUnique({ where: { id } });
     return product
-      ? NextResponse.json({ ...product, imageUrl: safeImageUrl(product.imageUrl) })
+      ? NextResponse.json({ ...product, imageUrl: safeImageUrl(product.imageUrl) }, { headers: noStoreHeaders })
       : NextResponse.json({ error: "Product not found." }, { status: 404 });
   } catch (error) {
-    console.error("Failed to read MongoDB product", error);
-    return NextResponse.json({ error: "Unable to load product." }, { status: 500 });
+    console.error("GET /api/products/:id failed", error);
+    return NextResponse.json(
+      { error: "Не удалось загрузить товар. Попробуйте позже.", code: "PRODUCT_LOAD_FAILED" },
+      { status: 500, headers: noStoreHeaders },
+    );
   }
 }
 

@@ -4,7 +4,13 @@ import { requireAdminSession } from "@/src/lib/admin-api-auth";
 import { prisma } from "@/src/lib/prisma";
 import { parseProductVariants } from "@/lib/product-variants";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const runtime = "nodejs";
+
 class InvalidProductError extends Error {}
+
+const noStoreHeaders = { "Cache-Control": "no-store, max-age=0" };
 
 const productCardSelect = {
   id: true,
@@ -188,8 +194,10 @@ export async function GET(request: Request) {
   const where: Prisma.ProductWhereInput = {};
 
   if (ids) where.id = { in: ids };
-  if (params.has("category")) where.category = params.get("category") ?? "";
-  if (params.has("subcategory")) where.subcategory = params.get("subcategory") ?? "";
+  const category = params.get("category")?.trim();
+  const subcategory = params.get("subcategory")?.trim();
+  if (category) where.category = { equals: category, mode: "insensitive" };
+  if (subcategory) where.subcategory = { equals: subcategory, mode: "insensitive" };
   if (exclude && /^[\da-f]{24}$/i.test(exclude)) where.id = { not: exclude };
 
   const search = params.get("search")?.trim();
@@ -204,7 +212,7 @@ export async function GET(request: Request) {
   try {
     if (params.get("countOnly") === "true") {
       const total = await prisma.product.count({ where });
-      return NextResponse.json({ total });
+      return NextResponse.json({ total }, { headers: noStoreHeaders });
     }
 
     const requestedLimit = Number(params.get("limit") ?? (ids?.length || 100));
@@ -213,6 +221,7 @@ export async function GET(request: Request) {
       const documents = await prisma.product.findMany({
         where,
         take: limit,
+        orderBy: { id: "desc" },
         select: {
           id: true,
           title_ru: true,
@@ -230,27 +239,31 @@ export async function GET(request: Request) {
       return NextResponse.json({
         total: documents.length,
         documents: documents.map((document) => ({ ...document, imageUrl: safeImageUrl(document.imageUrl) })),
-      });
+      }, { headers: noStoreHeaders });
     }
 
     if (adminProjection) {
-      const documents = await prisma.product.findMany({ where, take: limit });
+      const documents = await prisma.product.findMany({ where, take: limit, orderBy: { id: "desc" } });
       return NextResponse.json({
         documents: documents.map((document) => ({ ...document, imageUrl: safeImageUrl(document.imageUrl) })),
-      });
+      }, { headers: noStoreHeaders });
     }
 
     const documents = await prisma.product.findMany({
       where,
       take: limit,
+      orderBy: { id: "desc" },
       select: productCardSelect,
     });
     return NextResponse.json({
       documents: documents.map((document) => ({ ...document, imageUrl: safeImageUrl(document.imageUrl) })),
-    });
+    }, { headers: noStoreHeaders });
   } catch (error) {
-    console.error("Failed to query MongoDB products", error);
-    return NextResponse.json({ error: "Unable to load products." }, { status: 500 });
+    console.error("GET /api/products failed", error);
+    return NextResponse.json(
+      { error: "Не удалось загрузить товары. Попробуйте позже.", code: "PRODUCTS_LOAD_FAILED" },
+      { status: 500, headers: noStoreHeaders },
+    );
   }
 }
 

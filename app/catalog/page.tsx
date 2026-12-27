@@ -17,7 +17,7 @@ function CatalogPageContent() {
   const searchParams = useSearchParams();
   const mounted = useClientMounted();
   const [products, setProducts] = useState<Product[]>([]);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const activeCategory = useMemo(() => searchParams.get("category"), [searchParams]);
   const activeSubcategory = useMemo(() => searchParams.get("subcategory"), [searchParams]);
@@ -54,10 +54,12 @@ function CatalogPageContent() {
 
         const documents = Array.isArray(response?.documents) ? response.documents : [];
         setProducts(documents.map((product) => mapProduct(product, i18n.language)));
-      } catch {
+      } catch (error) {
         if (!ignore) {
           setProducts([]);
-          setProductsError(null);
+          setProductsError(
+            error instanceof Error ? error.message : "Не удалось загрузить каталог. Попробуйте обновить страницу.",
+          );
         }
       } finally {
         if (!ignore) {
@@ -161,8 +163,16 @@ function CatalogPageContent() {
             </div>
           )}
           {!isLoadingProducts && productsError && (
-            <p className="rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300">
+            <p
+              className="rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300"
+              role="alert"
+            >
               {productsError}
+            </p>
+          )}
+          {!isLoadingProducts && !productsError && products.length === 0 && (
+            <p className="rounded-md border border-black/10 bg-white/80 px-4 py-6 text-sm font-bold text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
+              Товары не найдены. Измените фильтры или попробуйте позже.
             </p>
           )}
           {!isLoadingProducts && !productsError && <ProductGrid products={products} />}

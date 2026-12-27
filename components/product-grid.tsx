@@ -40,6 +40,7 @@ function ProductCard({
   const defaultVariant = getDefaultProductVariant(variants);
   const [selectedVariantId, setSelectedVariantId] = useState(defaultVariant?.id ?? "");
   const [quantity, setQuantity] = useState(1);
+  const [imageFailed, setImageFailed] = useState(false);
   const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) ?? defaultVariant;
 
   const translatedName = product.i18nKey ? t(`products.items.${product.i18nKey}.name`) : product.name;
@@ -86,7 +87,8 @@ function ProductCard({
         <img
           alt={productName}
           className="relative z-10 h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03] sm:p-4 lg:p-6"
-          src={product.image}
+          onError={() => setImageFailed(true)}
+          src={imageFailed ? "/assets/image.png" : product.image}
         />
         {stockStatus && !(hideLowStockBadge && stockStatus.key === "lowStock") && (
           <span

@@ -19,7 +19,8 @@ export default function HomePage() {
   const mounted = useClientMounted();
   const { i18n } = useTranslation();
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-  const [isLoadingFeatured, setIsLoadingFeatured] = useState(false);
+  const [isLoadingFeatured, setIsLoadingFeatured] = useState(true);
+  const [featuredProductsError, setFeaturedProductsError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!mounted) return;
@@ -28,6 +29,7 @@ export default function HomePage() {
 
     async function loadFeaturedProducts() {
       setIsLoadingFeatured(true);
+      setFeaturedProductsError(null);
 
       try {
         const response = await listProductDocuments(null, null, 8);
@@ -35,9 +37,12 @@ export default function HomePage() {
         if (!ignore) {
           setFeaturedProducts(response.documents.map((product) => mapProduct(product, i18n.language)));
         }
-      } catch {
+      } catch (error) {
         if (!ignore) {
           setFeaturedProducts([]);
+          setFeaturedProductsError(
+            error instanceof Error ? error.message : "Не удалось загрузить товары. Откройте каталог или попробуйте позже.",
+          );
         }
       } finally {
         if (!ignore) {
@@ -81,8 +86,24 @@ export default function HomePage() {
                 <Loader2 className="animate-spin text-[#FF4D00]" size={28} aria-hidden />
               </div>
             )}
+            {!isLoadingFeatured && featuredProductsError && (
+              <p
+                className="rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-700 dark:text-red-300"
+                role="alert"
+              >
+                {featuredProductsError}{" "}
+                <Link className="underline underline-offset-4" href="/catalog">
+                  Открыть каталог
+                </Link>
+              </p>
+            )}
             {!isLoadingFeatured && featuredProducts.length > 0 && (
               <ProductGrid hideLowStockBadge products={featuredProducts} />
+            )}
+            {!isLoadingFeatured && !featuredProductsError && featuredProducts.length === 0 && (
+              <p className="rounded-md border border-black/10 bg-white/60 px-4 py-6 text-sm font-bold text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
+                Товары пока не добавлены.
+              </p>
             )}
           </div>
         </section>
