@@ -85,13 +85,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {
       error?: unknown;
-      details?: { code?: unknown; reason?: unknown };
+      details?: { code?: unknown; message?: unknown };
     } | null;
     const message = typeof body?.error === "string"
       ? body.error
       : `Запрос завершился ошибкой (${response.status}).`;
     const details = process.env.NODE_ENV === "development"
-      ? [body?.details?.code, body?.details?.reason]
+      ? [body?.details?.code, body?.details?.message]
         .filter((value): value is string => typeof value === "string" && value.length > 0)
         .join(": ")
       : "";

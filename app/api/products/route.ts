@@ -46,16 +46,16 @@ function safeImageUrl(imageUrl: string | null) {
 
 function getSafeErrorDetails(error: unknown) {
   let code = "UNKNOWN";
-  let reason = "Unknown error";
+  let message = "Unknown error";
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     code = error.code;
-    reason = error.message;
+    message = error.message;
   } else if (error instanceof Prisma.PrismaClientValidationError) {
     code = "PRISMA_VALIDATION";
-    reason = error.message;
+    message = error.message;
   } else if (error instanceof Error) {
-    reason = error.message;
+    message = error.message;
     if ("errorCode" in error && typeof error.errorCode === "string") {
       code = error.errorCode;
     } else if ("code" in error && typeof error.code === "string") {
@@ -67,7 +67,7 @@ function getSafeErrorDetails(error: unknown) {
 
   return {
     code,
-    reason: reason
+    message: message
       .replace(/mongodb(?:\+srv)?:\/\/[^\s"'`<>]+/gi, "[MongoDB connection string redacted]")
       .slice(0, 1000),
   };

@@ -1,12 +1,25 @@
-import type { LegacyPowerVariant, ProductVariant } from "@/lib/products";
+import type { ProductVariant } from "@/lib/products";
 
 type ProductVariantSource = {
-  variants?: ProductVariant[] | null;
-  powerVariants?: LegacyPowerVariant[] | null;
+  variants?: unknown;
+  powerVariants?: unknown;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function finiteNumber(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
 function isProductVariant(value: unknown): value is ProductVariant {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  if (!isRecord(value)) return false;
   const variant = value as Record<string, unknown>;
 
   return typeof variant.id === "string"
@@ -23,21 +36,44 @@ function isProductVariant(value: unknown): value is ProductVariant {
     && (variant.stock === undefined || (typeof variant.stock === "number" && Number.isInteger(variant.stock) && variant.stock >= 0));
 }
 
+function mapPowerVariant(value: unknown): ProductVariant | null {
+  if (!isRecord(value)) return null;
+
+  const power = typeof value.power === "string" ? value.power.trim() : "";
+  const price = finiteNumber(value.price);
+  const rawStock = value.stockQuantity;
+  const stock = rawStock == null || rawStock === "" ? undefined : finiteNumber(rawStock);
+  const oldPrice = value.oldPrice == null || value.oldPrice === "" ? null : finiteNumber(value.oldPrice);
+
+  if (
+    !power
+    || price === undefined
+    || price < 0
+    || (rawStock != null && rawStock !== "" && (stock === undefined || !Number.isInteger(stock) || stock < 0))
+  ) {
+    return null;
+  }
+
+  return {
+    id: power,
+    label: power,
+    groupLabel: "Мощность",
+    price,
+    oldPrice: oldPrice !== undefined ? oldPrice : null,
+    unit: "шт",
+    ...(stock !== undefined ? { stock } : {}),
+  };
+}
+
 export function getProductVariants(product: ProductVariantSource): ProductVariant[] {
   if (Array.isArray(product.variants)) {
     const variants = product.variants.filter(isProductVariant);
     if (variants.length > 0) return variants;
   }
 
-  return (product.powerVariants ?? []).map((variant) => ({
-    id: variant.power,
-    label: variant.power,
-    groupLabel: "Мощность",
-    price: variant.price,
-    oldPrice: variant.oldPrice,
-    unit: "шт",
-    stock: variant.stockQuantity,
-  }));
+  return Array.isArray(product.powerVariants)
+    ? product.powerVariants.map(mapPowerVariant).filter((variant): variant is ProductVariant => variant !== null)
+    : [];
 }
 
 export function getDefaultProductVariant(variants: ProductVariant[]) {
