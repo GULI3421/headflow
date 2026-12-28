@@ -15,7 +15,7 @@ export function getProductImageUrl(imageId: string | string[]) {
 
   if (value.startsWith("/uploads/")) {
     const filename = value.match(/^\/uploads\/([\da-f-]+\.(?:avif|gif|jpe?g|png|webp))$/i)?.[1];
-    return filename ? `/assets/products/${filename}` : fallbackImageUrl;
+    return filename ? value : fallbackImageUrl;
   }
 
   return value.startsWith("/") ? value : fallbackImageUrl;

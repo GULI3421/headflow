@@ -92,7 +92,7 @@ export default function AccountPage() {
 
   if (!mounted) {
     return (
-      <div aria-busy="true" className="min-h-screen bg-white px-4 pb-20 pt-36 dark:bg-black md:pt-40">
+      <div aria-busy="true" className="min-h-screen bg-white px-4 pb-20 pt-6 dark:bg-black md:pt-16">
         <div className="mx-auto max-w-5xl">
           <div className="h-10 w-56 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
           <div className="mt-8 h-32 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-900" />
@@ -103,7 +103,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white px-4 pb-20 pt-36 text-zinc-950 dark:bg-black dark:text-white md:pt-40">
+    <div className="min-h-screen bg-white px-4 pb-20 pt-6 text-zinc-950 dark:bg-black dark:text-white md:pt-16">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

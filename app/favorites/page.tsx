@@ -59,8 +59,8 @@ export default function FavoritesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 p-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50 md:p-12">
-      <div className="mx-auto max-w-7xl pt-28">
+    <div className="min-h-screen bg-zinc-50 p-4 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50 sm:p-6 md:p-12">
+      <div className="mx-auto max-w-7xl pt-6 md:pt-16">
         <h1 className="mb-8 text-3xl font-bold">{t("favorites.title")}</h1>
 
         {products.length === 0 ? (

@@ -86,7 +86,7 @@ function CatalogPageContent() {
     <div className="flex min-w-0 items-start">
       <SidebarCatalog />
       <section
-        className="min-h-screen min-w-0 flex-1 bg-[#F7F7F4] bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] px-4 pb-20 pt-36 text-[#151515] dark:bg-[#0F0F0F] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-white"
+        className="min-h-screen min-w-0 flex-1 bg-[#F7F7F4] bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] px-4 pb-20 pt-6 text-[#151515] dark:bg-[#0F0F0F] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-white md:pt-16"
         id="products"
       >
         <div className="container-shell min-w-0">

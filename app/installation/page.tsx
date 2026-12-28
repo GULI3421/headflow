@@ -73,7 +73,7 @@ export default function InstallationPage() {
 
   return (
     <section className="min-h-screen bg-white text-zinc-950 dark:bg-black dark:text-white">
-      <div className="border-b border-zinc-200 bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.16),transparent_38%)] px-4 pb-16 pt-36 dark:border-zinc-800 dark:bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.22),transparent_38%)]">
+      <div className="border-b border-zinc-200 bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.16),transparent_38%)] px-4 pb-16 pt-6 dark:border-zinc-800 dark:bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.22),transparent_38%)] md:pt-16">
         <div className="mx-auto grid min-w-0 max-w-7xl gap-10 lg:grid-cols-[1fr_420px] lg:items-center">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-md border border-orange-500/25 bg-orange-500/10 px-3 py-2 text-sm font-black uppercase text-orange-500">

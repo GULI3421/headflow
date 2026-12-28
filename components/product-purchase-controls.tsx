@@ -87,10 +87,10 @@ export function QuantityControl({
   const atMaximum = maxQuantity !== undefined && quantity >= maxQuantity;
 
   return (
-    <div className={`inline-flex shrink-0 items-center rounded-md border border-black/10 bg-white dark:border-white/15 dark:bg-white/5 ${compact ? "h-9 lg:h-11" : "h-11"} ${className}`}>
+    <div className={`inline-flex shrink-0 items-center rounded-md border border-black/10 bg-white dark:border-white/15 dark:bg-white/5 ${compact ? "h-11" : "h-11"} ${className}`}>
       <button
         aria-label="Уменьшить количество"
-        className={`grid ${compact ? "size-8 lg:size-9" : "size-9"} place-items-center rounded-l-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10`}
+        className={`grid ${compact ? "size-11" : "size-11"} place-items-center rounded-l-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10`}
         disabled={quantity <= 1}
         onClick={() => onChange(Math.max(1, quantity - 1))}
         type="button"
@@ -102,7 +102,7 @@ export function QuantityControl({
       </output>
       <button
         aria-label="Увеличить количество"
-        className={`grid ${compact ? "size-8 lg:size-9" : "size-9"} place-items-center rounded-r-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10`}
+        className={`grid ${compact ? "size-11" : "size-11"} place-items-center rounded-r-md text-zinc-600 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-white/10`}
         disabled={atMaximum}
         onClick={() => onChange(Math.min(quantity + 1, maxQuantity ?? Number.POSITIVE_INFINITY))}
         type="button"

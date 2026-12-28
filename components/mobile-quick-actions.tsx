@@ -48,7 +48,7 @@ export function MobileQuickActions() {
           <UserRound size={19} aria-hidden />
           <span className="max-w-full truncate text-[11px]">{t("mobileNav.account")}</span>
         </Link>
-        <a className="flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-bold leading-none text-white/72 transition hover:bg-white/10 hover:text-white" href="https://wa.me/996555001122">
+        <a className="flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-bold leading-none text-white/72 transition hover:bg-white/10 hover:text-white" href="https://wa.me/996708605281">
           <MessageCircle size={19} aria-hidden />
           <span className="max-w-full truncate text-[11px]">WhatsApp</span>
         </a>

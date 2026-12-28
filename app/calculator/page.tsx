@@ -174,7 +174,7 @@ export default function CalculatorPage() {
   if (!mounted) return null;
 
   return (
-    <main className="min-h-screen bg-zinc-50 pt-28 text-zinc-950 dark:bg-[#0a0a0a] dark:text-zinc-50">
+    <main className="min-h-screen bg-zinc-50 pt-6 text-zinc-950 dark:bg-[#0a0a0a] dark:text-zinc-50 md:pt-16">
       <div className="mx-auto max-w-6xl px-4 py-8 md:py-10">
         <motion.header animate={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 14 }} transition={{ duration: 0.3 }}>
           <div className="inline-flex items-center gap-2 rounded-md border border-orange-500/25 bg-orange-500/10 px-3 py-2 text-sm font-black uppercase text-orange-600 dark:text-orange-400">

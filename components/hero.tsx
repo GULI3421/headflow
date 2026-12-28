@@ -62,10 +62,10 @@ export function Hero() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-[#F7F7F4] pt-28 text-[#151515] dark:bg-[#0F0F0F] dark:text-white md:pt-32">
+    <section className="relative overflow-hidden bg-[#F7F7F4] pt-6 text-[#151515] dark:bg-[#0F0F0F] dark:text-white md:pt-12">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,77,0,0.12),rgba(247,247,244,0.35)_34%,rgba(247,247,244,0.98)_72%)] dark:bg-[radial-gradient(circle_at_center,rgba(255,79,0,0.20),rgba(15,15,15,0.35)_34%,rgba(15,15,15,0.98)_72%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(15,15,15,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(15,15,15,0.045)_1px,transparent_1px)] bg-[size:42px_42px] dark:bg-[linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.06)_1px,transparent_1px)]" />
-      <div className="container-shell grid min-h-[720px] min-w-0 items-center gap-10 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)]">
+      <div className="container-shell grid min-w-0 items-center gap-8 pb-12 lg:min-h-[720px] lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)] lg:gap-10 lg:pb-16">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}

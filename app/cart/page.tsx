@@ -475,8 +475,8 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white p-6 text-zinc-950 dark:bg-black dark:text-white md:p-12">
-      <div className="mx-auto max-w-6xl pt-28">
+    <div className="min-h-screen bg-white p-4 text-zinc-950 dark:bg-black dark:text-white sm:p-6 md:p-12">
+      <div className="mx-auto max-w-6xl pt-6 md:pt-16">
         <h1 className="mb-8 flex items-center gap-3 text-3xl font-extrabold">
           <ShoppingBag className="text-orange-500" aria-hidden />
           {t("cartPage.title")}
@@ -608,24 +608,25 @@ export default function CartPage() {
                     </div>
 
                     <div className="flex w-full items-center justify-between gap-6 border-t border-zinc-200 pt-3 dark:border-zinc-800 sm:w-auto sm:justify-end sm:border-t-0 sm:pt-0">
-                      <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
+                      <div className="flex items-center rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                         <button
                           onClick={() => updateQuantity(item.id, -1)}
                           aria-label="Уменьшить количество"
-                          className="rounded p-1 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                          className="grid size-11 place-items-center text-zinc-500 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                          disabled={item.quantity <= 1}
                           type="button"
                         >
-                          <Minus className="size-3.5" />
+                          <Minus className="size-4" />
                         </button>
                         <span className="w-8 text-center text-sm font-bold">{item.quantity}</span>
                         <button
                           onClick={() => updateQuantity(item.id, 1)}
                           aria-label="Увеличить количество"
                           disabled={availableStock !== undefined && item.quantity >= availableStock}
-                          className="rounded p-1 text-zinc-500 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                          className="grid size-11 place-items-center text-zinc-500 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800"
                           type="button"
                         >
-                          <Plus className="size-3.5" />
+                          <Plus className="size-4" />
                         </button>
                       </div>
 

@@ -78,7 +78,7 @@ export default function AboutPage() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-white pt-28 text-slate-900 dark:bg-[#0a0a0a] dark:text-white md:pt-32">
+    <section className="relative overflow-hidden bg-white pt-6 text-slate-900 dark:bg-[#0a0a0a] dark:text-white md:pt-12">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,77,0,0.10),rgba(255,255,255,0.72)_32%,rgba(255,255,255,0.98)_70%)] dark:bg-[radial-gradient(circle_at_top,rgba(255,79,0,0.22),rgba(15,15,15,0.42)_32%,rgba(15,15,15,0.98)_70%)]" />
       <div className="industrial-grid pointer-events-none absolute inset-0" />
 

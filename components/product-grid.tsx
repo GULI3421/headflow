@@ -154,7 +154,7 @@ function ProductCard({
             quantity={quantity}
           />
           <button
-            className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF4D00] px-2 text-xs font-bold text-white transition-colors hover:bg-[#e64800] disabled:cursor-not-allowed disabled:bg-zinc-400 sm:gap-2 sm:text-sm lg:h-10"
+            className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF4D00] px-2 text-xs font-bold text-white transition-colors hover:bg-[#e64800] disabled:cursor-not-allowed disabled:bg-zinc-400 sm:gap-2 sm:text-sm lg:h-10"
             onClick={() => addItem(product, selectedVariant, quantity)}
             disabled={stockStatus?.key === "outOfStock"}
             aria-label={t("products.addToCartAria", { brand: product.brand, name: productName })}
@@ -177,7 +177,7 @@ export function ProductGrid({ products, hideLowStockBadge = false }: ProductGrid
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 pb-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 gap-4 pb-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
       {products.map((product, index) => (
         <ProductCard
           hideLowStockBadge={hideLowStockBadge}

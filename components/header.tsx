@@ -521,7 +521,7 @@ export function Header() {
       </div>
 
       {menuOpen && (
-        <div className="relative z-[999] border-t border-zinc-200 bg-white px-4 pb-5 text-zinc-950 dark:border-zinc-800 dark:bg-black dark:text-white xl:hidden">
+        <div className="relative z-[999] max-h-[calc(100dvh-180px)] overflow-y-auto border-t border-zinc-200 bg-white px-4 pb-5 text-zinc-950 dark:border-zinc-800 dark:bg-black dark:text-white xl:hidden">
           <div className="mx-auto grid max-w-7xl gap-2 py-2">
             {menu.map((item, index) => (
               <Link

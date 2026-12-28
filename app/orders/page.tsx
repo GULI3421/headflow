@@ -79,7 +79,7 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white px-5 pb-20 pt-36 text-zinc-950 dark:bg-black dark:text-white md:px-10 md:pt-40">
+    <div className="min-h-screen bg-white px-4 pb-20 pt-6 text-zinc-950 dark:bg-black dark:text-white md:px-10 md:pt-16">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

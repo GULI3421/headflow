@@ -59,7 +59,7 @@ export function AccountAuthForm({ mode }: AccountAuthFormProps) {
 
   if (!mounted) {
     return (
-      <section aria-busy="true" className="min-h-screen bg-white px-4 pb-20 pt-36 dark:bg-black md:pt-40">
+      <section aria-busy="true" className="min-h-screen bg-white px-4 pb-20 pt-6 dark:bg-black md:pt-16">
         <div className="mx-auto max-w-md rounded-2xl border border-zinc-200 bg-zinc-50 p-8 dark:border-zinc-800 dark:bg-zinc-950">
           <div className="h-8 w-40 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
           <div className="mt-4 h-4 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
@@ -74,7 +74,7 @@ export function AccountAuthForm({ mode }: AccountAuthFormProps) {
   }
 
   return (
-    <section className="min-h-screen bg-white px-4 pb-20 pt-36 text-zinc-950 dark:bg-black dark:text-white md:pt-40">
+    <section className="min-h-screen bg-white px-4 pb-20 pt-6 text-zinc-950 dark:bg-black dark:text-white md:pt-16">
       <div className="mx-auto max-w-md">
         <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 shadow-xl shadow-black/5 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/30 sm:p-8">
           <div className="mb-6 grid size-12 place-items-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400">

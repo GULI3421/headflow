@@ -444,7 +444,7 @@ export default function AdminPage() {
           && "id" in image && typeof image.id === "string"
           && "value" in image && typeof image.value === "string"
           && "previewUrl" in image && typeof image.previewUrl === "string"
-          && /^https:\/\//i.test(image.value))
+          && (/^https?:\/\//i.test(image.value) || /^\/uploads\//i.test(image.value)))
         .slice(0, 3);
       if (images.length > 0) {
         setForm((current) => current.images.length > 0 ? current : { ...current, images });
@@ -490,7 +490,7 @@ export default function AdminPage() {
                 && "id" in image && typeof image.id === "string"
                 && "value" in image && typeof image.value === "string"
                 && "previewUrl" in image && typeof image.previewUrl === "string"
-                && /^https:\/\//i.test(image.value))
+                && (/^https?:\/\//i.test(image.value) || /^\/uploads\//i.test(image.value)))
               .slice(0, 3);
           }
         } catch {
@@ -686,6 +686,33 @@ export default function AdminPage() {
         images: [...value.images, { id: crypto.randomUUID(), value: imageUrl, previewUrl: imageUrl }],
       }));
       setImageUrlInput("");
+    } catch (error) {
+      setImageUrlError(getDataErrorMessage(error));
+    } finally {
+      setImageUrlSaving(false);
+    }
+  }
+
+  async function addImageFile(file: File | null) {
+    if (!file) return;
+    setImageUrlError("");
+    if (form.images.length >= 3) {
+      setImageUrlError("Можно добавить не больше трёх изображений.");
+      return;
+    }
+    setImageUrlSaving(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const response = await fetch("/api/admin/uploads", { method: "POST", body });
+      const result = await response.json().catch(() => null) as { url?: string; error?: string } | null;
+      if (!response.ok || !result?.url) {
+        throw new Error(result?.error || "Не удалось загрузить изображение.");
+      }
+      setForm((value) => ({
+        ...value,
+        images: [...value.images, { id: crypto.randomUUID(), value: result.url!, previewUrl: result.url! }],
+      }));
     } catch (error) {
       setImageUrlError(getDataErrorMessage(error));
     } finally {
@@ -1637,8 +1664,27 @@ export default function AdminPage() {
               <section className="grid gap-3">
                 <div>
                   <h3 className="text-base font-black">Фотографии</h3>
-                  <p className="mt-1 text-sm text-black/50 dark:text-white/50">Добавьте до трёх изображений по публичным HTTPS URL. Файл должен быть заранее загружен в доступное хранилище.</p>
+                  <p className="mt-1 text-sm text-black/50 dark:text-white/50">Добавьте до трёх изображений с компьютера или по публичному HTTPS URL.</p>
                 </div>
+                <label
+                  className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-black/15 px-4 text-sm font-bold transition hover:border-[#FF4F00] hover:text-[#FF4F00] dark:border-white/15 sm:w-fit"
+                  htmlFor="product-image-file"
+                >
+                  <Upload size={16} aria-hidden />
+                  {imageUrlSaving ? "Загрузка..." : "Загрузить фотографию"}
+                </label>
+                <input
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                  className="hidden"
+                  disabled={form.images.length >= 3 || imageUrlSaving}
+                  id="product-image-file"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    event.currentTarget.value = "";
+                    void addImageFile(file);
+                  }}
+                  type="file"
+                />
                 <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <input
                     className="h-12 min-w-0 rounded-md border border-black/10 bg-black/5 px-4 text-sm font-normal outline-none focus:border-[#FF4F00] dark:border-white/10 dark:bg-white/5"

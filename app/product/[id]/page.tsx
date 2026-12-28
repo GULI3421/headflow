@@ -318,7 +318,7 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <section className="min-h-screen bg-white bg-[linear-gradient(rgba(24,24,27,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(24,24,27,0.07)_1px,transparent_1px)] bg-[size:42px_42px] px-4 pb-20 pt-36 text-zinc-800 dark:bg-[#0a0a0a] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-zinc-200">
+    <section className="min-h-screen bg-white bg-[linear-gradient(rgba(24,24,27,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(24,24,27,0.07)_1px,transparent_1px)] bg-[size:42px_42px] px-4 pb-20 pt-6 text-zinc-800 dark:bg-[#0a0a0a] dark:bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] dark:text-zinc-200 md:pt-16">
       <div className="container-shell">
         <Link className="inline-flex items-center gap-2 text-sm font-black uppercase text-[#FF4D00]" href="/catalog">
           <ArrowLeft size={17} aria-hidden />

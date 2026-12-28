@@ -18,6 +18,7 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -41,6 +42,18 @@ select {
 .container-shell {
   width: min(1180px, calc(100% - 32px));
   margin-inline: auto;
+}
+
+@media (max-width: 639px) {
+  .container-shell {
+    width: min(1180px, calc(100% - 24px));
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 .industrial-grid {
